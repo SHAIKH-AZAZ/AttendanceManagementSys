@@ -24,7 +24,7 @@ import {
   SelectField,
   SearchField,
 } from '@/components/ui';
-import { UserPlus, Users } from 'lucide-react';
+import { KeyRound, UserPlus, Users } from 'lucide-react';
 
 const ROLES: { value: UserRole; label: string }[] = [
   { value: 'STUDENT', label: 'Student' },
@@ -42,6 +42,8 @@ export const UserManagementTab: React.FC = () => {
   const [roleFilter, setRoleFilter] = useState<UserRole | 'ALL'>('ALL');
   const [notice, setNotice] = useState<{ tone: NoticeTone; text: string } | null>(null);
   const [toggleTarget, setToggleTarget] = useState<User | null>(null);
+  const [resetTarget, setResetTarget] = useState<User | null>(null);
+  const [resetPassword, setResetPassword] = useState('');
 
   // Create form
   const [createOpen, setCreateOpen] = useState(false);
@@ -130,6 +132,29 @@ export const UserManagementTab: React.FC = () => {
     }
   };
 
+  const resetUserPassword = async () => {
+    if (!resetTarget) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/admin/users/${resetTarget.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: resetPassword }),
+      });
+      const data = await res.json();
+      setNotice(
+        res.ok
+          ? { tone: 'success', text: `Password reset for ${resetTarget.fullName}. They must choose a new one when they sign in.` }
+          : { tone: 'error', text: data.error || 'Could not reset the password.' }
+      );
+      setResetTarget(null);
+      setResetPassword('');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const resetError = resetPassword && resetPassword.length < 8 ? 'Use at least 8 characters.' : null;
+
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return users.filter(
@@ -214,9 +239,14 @@ export const UserManagementTab: React.FC = () => {
                     </TableCell>
                     <TableCell align="right">
                       {u.id !== me?.id && (
-                        <Button size="sm" variant={u.isActive ? 'danger' : 'secondary'} onClick={() => setToggleTarget(u)}>
-                          {u.isActive ? 'Deactivate' : 'Activate'}
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => setResetTarget(u)}>
+                            Reset password
+                          </Button>
+                          <Button size="sm" variant={u.isActive ? 'danger' : 'secondary'} onClick={() => setToggleTarget(u)}>
+                            {u.isActive ? 'Deactivate' : 'Activate'}
+                          </Button>
+                        </div>
                       )}
                     </TableCell>
                   </TableRow>
@@ -313,6 +343,36 @@ export const UserManagementTab: React.FC = () => {
           </>
         }
       />
+
+      {/* Reset password: the no-email fallback for "forgot password". */}
+      <Modal
+        open={!!resetTarget}
+        onClose={() => {
+          setResetTarget(null);
+          setResetPassword('');
+        }}
+        icon={KeyRound}
+        title={`Reset password for ${resetTarget?.fullName ?? ''}`}
+        description="Give them this temporary password. They are signed out everywhere and must choose a new one at next sign-in."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => { setResetTarget(null); setResetPassword(''); }}>Cancel</Button>
+            <Button variant="primary" loading={busy} disabled={!resetPassword || !!resetError} onClick={resetUserPassword}>
+              Reset password
+            </Button>
+          </>
+        }
+      >
+        <TextField
+          label="Temporary password"
+          fullWidth
+          autoComplete="off"
+          value={resetPassword}
+          onChange={(e) => setResetPassword(e.target.value)}
+          error={!!resetError}
+          helperText={resetError || 'At least 8 characters.'}
+        />
+      </Modal>
     </div>
   );
 };

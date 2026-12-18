@@ -88,6 +88,8 @@ const UserSchema = new Schema(
     departmentId: String,
     isActive: { type: Boolean, default: true },
     password: String, // scrypt "salt:hash", never plaintext
+    mustChangePassword: Boolean, // set when someone else knows the password (import, admin create/reset)
+    passwordChangedAt: String, // sessions issued before this are rejected
     createdAt: String,
     studentProfile: {
       type: new Schema({ enrollmentNumber: str, academicYear: str, enrolledSections: [String] }, { _id: false }),

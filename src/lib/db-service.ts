@@ -156,6 +156,8 @@ export const dbService = {
       departmentId: data.departmentId,
       isActive: true,
       password: hashPassword(data.password || randomBytes(12).toString('base64url')),
+      // The admin chose this password, so the user must replace it on first sign-in.
+      mustChangePassword: actor.id !== SYSTEM.id || undefined,
       createdAt: new Date().toISOString(),
       studentProfile:
         data.role === 'STUDENT'
@@ -206,7 +208,11 @@ export const dbService = {
     if (campusId) set.campusId = campusId;
     if (departmentId !== undefined) set.departmentId = departmentId;
     if (typeof isActive === 'boolean') set.isActive = isActive;
-    if (password) set.password = hashPassword(password);
+    if (password) {
+      set.password = hashPassword(password);
+      set.passwordChangedAt = new Date().toISOString(); // signs out their other sessions
+      set.mustChangePassword = actor.id !== id; // an admin reset is a temporary password
+    }
 
     let updated;
     try {
@@ -221,7 +227,35 @@ export const dbService = {
       action: 'USER_UPDATED',
       entityName: 'User',
       entityId: id,
-      details: `Updated details for ${updated!.fullName} (${updated!.email})`,
+      details: `Updated details for ${updated!.fullName} (${updated!.email})${password ? '; password reset' : ''}`,
+    });
+    return out<User>(updated);
+  },
+
+  /** The user changes their own password; clears a pending forced change. */
+  async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<User> {
+    await db();
+    const user = await UserModel.findById(userId).lean();
+    if (!user) throw new Error('User not found.');
+    if (!verifyPassword(currentPassword, user.password)) throw new Error('Your current password is incorrect.');
+    if (newPassword.length < 8) throw new Error('New password must be at least 8 characters.');
+    if (newPassword === currentPassword) throw new Error('New password must be different from the current one.');
+
+    const updated = await UserModel.findByIdAndUpdate(
+      userId,
+      {
+        $set: { password: hashPassword(newPassword), passwordChangedAt: new Date().toISOString() },
+        $unset: { mustChangePassword: 1 },
+      },
+      { returnDocument: 'after' }
+    ).lean();
+    await this.addSystemAudit({
+      userId,
+      userName: user.fullName,
+      action: 'PASSWORD_CHANGED',
+      entityName: 'User',
+      entityId: userId,
+      details: `${user.fullName} changed their password${user.mustChangePassword ? ' (temporary password replaced)' : ''}.`,
     });
     return out<User>(updated);
   },
@@ -718,6 +752,7 @@ export const dbService = {
             departmentId: section.departmentId,
             isActive: true,
             password: hashPassword(tempPassword),
+            mustChangePassword: true,
             createdAt: new Date().toISOString(),
             studentProfile: { enrollmentNumber: enroll, academicYear: '2026-27', enrolledSections: [sectionId] },
           });
