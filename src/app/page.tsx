@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { LoginPage } from '@/components/auth/LoginPage';
+import { ForcePasswordChange } from '@/components/auth/ChangePasswordForm';
 import CircularProgress from '@mui/material/CircularProgress';
 import { AppShell } from '@/components/layout/AppShell';
 import { FacultyPortal } from '@/components/faculty/FacultyPortal';
@@ -41,6 +42,11 @@ function DashboardContent() {
   // If not authenticated, render LoginPage
   if (!user) {
     return <LoginPage />;
+  }
+
+  // Outside AppShell: the portals' API calls would all be refused until the password is changed.
+  if (user.mustChangePassword) {
+    return <ForcePasswordChange onLogout={logout} />;
   }
 
   const handleOpenUniversityReport = (courseId: string, sectionId: string) => {

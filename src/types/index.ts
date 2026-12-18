@@ -83,6 +83,10 @@ export interface User {
   departmentId?: string;
   isActive: boolean;
   password?: string;
+  /** Temp password from import or an admin: every API but /me, password and logout is refused until changed. */
+  mustChangePassword?: boolean;
+  /** ISO time; session tokens issued before it are rejected. */
+  passwordChangedAt?: string;
   createdAt?: string;
   studentProfile?: {
     enrollmentNumber: string;

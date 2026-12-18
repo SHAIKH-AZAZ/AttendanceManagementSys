@@ -62,6 +62,27 @@ PW=$(echo "$R" | json "d['accounts'][0]['tempPassword'] if d.get('accounts') els
 expect "import returns a temporary password" yes "$( [ -n "$PW" ] && echo yes || echo no)"
 expect "imported student can sign in"      200 "$(login imp "$(echo $ROLL | tr A-Z a-z)@univ.edu" "$PW")"
 
+# --- Temporary passwords must be changed ---
+IMP_EMAIL="$(echo $ROLL | tr A-Z a-z)@univ.edu"
+login imp2 "$IMP_EMAIL" "$PW" >/dev/null # a second session, to check it is revoked
+PWJ=(-H 'Content-Type: application/json')
+expect "temp password blocks the API"        403 "$(code -b "$JAR/imp" "$BASE/api/student/summary")"
+expect "blocked response names the reason"   PASSWORD_CHANGE_REQUIRED "$(curl -s -b "$JAR/imp" "$BASE/api/student/summary" | json "d.get('code')")"
+expect "/me still answers with the flag"     True "$(curl -s -b "$JAR/imp" "$BASE/api/auth/me" | json "d['user'].get('mustChangePassword')")"
+expect "wrong current password rejected"     400 "$(code -b "$JAR/imp" "${PWJ[@]}" -d '{"currentPassword":"nope","newPassword":"newpass123"}' "$BASE/api/auth/password")"
+expect "short new password rejected"         400 "$(code -b "$JAR/imp" "${PWJ[@]}" -d "{\"currentPassword\":\"$PW\",\"newPassword\":\"short\"}" "$BASE/api/auth/password")"
+expect "student changes password"            200 "$(code -b "$JAR/imp" -c "$JAR/imp" "${PWJ[@]}" -d "{\"currentPassword\":\"$PW\",\"newPassword\":\"newpass123\"}" "$BASE/api/auth/password")"
+expect "API open after the change"           200 "$(code -b "$JAR/imp" "$BASE/api/student/summary")"
+expect "older session signed out"            401 "$(code -b "$JAR/imp2" "$BASE/api/auth/me")"
+expect "old password no longer works"        401 "$(login x "$IMP_EMAIL" "$PW")"
+IMP_ID=$(curl -s -b "$JAR/imp" "$BASE/api/auth/me" | json "d['user']['id']")
+expect "admin resets the password"           200 "$(code -b "$JAR/adm" -X PUT "${PWJ[@]}" -d '{"password":"resetpass1"}' "$BASE/api/admin/users/$IMP_ID")"
+expect "reset signs the student out"         401 "$(code -b "$JAR/imp" "$BASE/api/auth/me")"
+login imp "$IMP_EMAIL" resetpass1 >/dev/null
+expect "reset password must be changed too"  403 "$(code -b "$JAR/imp" "$BASE/api/student/summary")"
+# Later checks use this student, so finish the change.
+code -b "$JAR/imp" -c "$JAR/imp" "${PWJ[@]}" -d '{"currentPassword":"resetpass1","newPassword":"newpass456"}' "$BASE/api/auth/password" >/dev/null
+
 # --- Marks ---
 login fac2 anita.desai@univ.edu faculty123 >/dev/null
 J=(-H 'Content-Type: application/json')

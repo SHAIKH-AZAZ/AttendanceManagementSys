@@ -7,7 +7,7 @@ import type { User, UserRole } from '@/types';
 export const SESSION_COOKIE = 'attendease_session';
 export const SESSION_TTL_SECONDS = 60 * 60 * 8; // 8 hours
 
-// --- Session tokens: base64url({uid, exp}).hmac ---
+// --- Session tokens: base64url({uid, exp, iat}).hmac --- (exp in s, iat in ms)
 
 declare global {
   // eslint-disable-next-line no-var
@@ -28,21 +28,25 @@ const sign = (payload: string) =>
   createHmac('sha256', getSecret()).update(payload).digest('base64url');
 
 export function createSessionToken(userId: string): string {
-  const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
-  const payload = Buffer.from(JSON.stringify({ uid: userId, exp })).toString('base64url');
+  const now = Date.now();
+  const exp = Math.floor(now / 1000) + SESSION_TTL_SECONDS;
+  const payload = Buffer.from(JSON.stringify({ uid: userId, exp, iat: now })).toString('base64url');
   return `${payload}.${sign(payload)}`;
 }
 
-export function readSessionToken(token: string | undefined): string | null {
+/** Returns the user id and when the token was issued (ms), or null if invalid or expired. */
+export function readSessionToken(token: string | undefined): { uid: string; issuedAt: number } | null {
   const [payload, sig] = token?.split('.') ?? [];
   if (!payload || !sig) return null;
   const a = Buffer.from(sig);
   const b = Buffer.from(sign(payload));
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   try {
-    const { uid, exp } = JSON.parse(Buffer.from(payload, 'base64url').toString());
+    const { uid, exp, iat } = JSON.parse(Buffer.from(payload, 'base64url').toString());
     if (typeof uid !== 'string' || typeof exp !== 'number') return null;
-    return exp > Date.now() / 1000 ? uid : null;
+    // Tokens from before iat existed: derive issue time from exp.
+    const issuedAt = typeof iat === 'number' ? iat : (exp - SESSION_TTL_SECONDS) * 1000;
+    return exp > Date.now() / 1000 ? { uid, issuedAt } : null;
   } catch {
     return null;
   }
@@ -65,12 +69,18 @@ export function toPublicUser(user: User): Omit<User, 'password'> {
   return rest;
 }
 
-/** Current user from the session cookie; re-checked against the DB so deactivation applies immediately. */
+/**
+ * Current user from the session cookie; re-checked against the DB so deactivation applies immediately.
+ * Ignores mustChangePassword: only /me, logout and the password route should call this directly.
+ */
 export async function getSessionUser(): Promise<User | null> {
-  const uid = readSessionToken((await cookies()).get(SESSION_COOKIE)?.value);
-  if (!uid) return null;
-  const user = await dbService.getUserById(uid);
-  return user?.isActive ? user : null;
+  const session = readSessionToken((await cookies()).get(SESSION_COOKIE)?.value);
+  if (!session) return null;
+  const user = await dbService.getUserById(session.uid);
+  if (!user?.isActive) return null;
+  // A password change kills older sessions, e.g. one opened with a leaked temporary password.
+  if (user.passwordChangedAt && session.issuedAt < Date.parse(user.passwordChangedAt)) return null;
+  return user;
 }
 
 /**
@@ -83,6 +93,12 @@ export async function requireUser(...roles: UserRole[]): Promise<User | NextResp
   const user = await getSessionUser();
   if (!user) {
     return NextResponse.json({ error: 'Not authenticated.' }, { status: 401 });
+  }
+  if (user.mustChangePassword) {
+    return NextResponse.json(
+      { error: 'Change your temporary password before continuing.', code: 'PASSWORD_CHANGE_REQUIRED' },
+      { status: 403 }
+    );
   }
   // HOD access is department-scoped; without a department it would be unscoped.
   if ((roles.length && !roles.includes(user.role)) || (user.role === 'HOD' && !user.departmentId)) {

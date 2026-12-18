@@ -29,6 +29,7 @@ import {
   GraduationCap,
   History,
   LayoutDashboard,
+  KeyRound,
   ListChecks,
   LogOut,
   Menu as MenuIcon,
@@ -45,6 +46,7 @@ import type { User, UserRole } from '@/types';
 import { TABS } from '@/lib/navigation';
 import { TOKENS } from '@/theme';
 import { NotificationBell } from './NotificationBell';
+import { ChangePasswordDialog } from '@/components/auth/ChangePasswordForm';
 
 const BAR_HEIGHT = 64;
 const NAV_WIDTH = 248;
@@ -238,6 +240,7 @@ export function AppShell({ currentUser, onLogout, activeTab, setActiveTab, child
 
 function AccountMenu({ currentUser, onLogout }: { currentUser: User; onLogout: () => void }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const role = ROLE_META[currentUser.role];
   const RoleIcon = role.icon;
 
@@ -308,9 +311,21 @@ function AccountMenu({ currentUser, onLogout }: { currentUser: User; onLogout: (
         <MenuItem
           onClick={() => {
             setAnchor(null);
+            setPasswordOpen(true);
+          }}
+          sx={{ mt: 0.5 }}
+        >
+          <ListItemIcon>
+            <KeyRound size={16} />
+          </ListItemIcon>
+          Change password
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setAnchor(null);
             onLogout();
           }}
-          sx={{ color: 'error.main', fontWeight: 600, mt: 0.5 }}
+          sx={{ color: 'error.main', fontWeight: 600 }}
         >
           <ListItemIcon sx={{ color: 'inherit' }}>
             <LogOut size={16} />
@@ -318,6 +333,7 @@ function AccountMenu({ currentUser, onLogout }: { currentUser: User; onLogout: (
           Sign out
         </MenuItem>
       </Menu>
+      <ChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} />
     </>
   );
 }
