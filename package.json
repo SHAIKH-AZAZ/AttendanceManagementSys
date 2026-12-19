@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "oxlint",
     "typecheck": "bun check",
-    "db:reset": "bun --env-file=.env.local scripts/db-reset.ts"
+    "db:reset": "bun --env-file=.env.local scripts/db-reset.ts",
+    "db:flag-temp-passwords": "bun --env-file=.env.local scripts/flag-temp-passwords.ts"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",
