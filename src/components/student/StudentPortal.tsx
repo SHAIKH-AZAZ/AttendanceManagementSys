@@ -10,6 +10,7 @@ import { StudentFeesTab } from './FeesTab';
 import { LectureHistory, type HistoryFilter } from './LectureHistory';
 import { StudentOverview } from './StudentOverview';
 import { ScheduleTab } from '@/components/schedule/ScheduleTab';
+import { TodayClasses } from '@/components/schedule/TimetableGrid';
 import type { PortalProps } from '@/lib/navigation';
 import type { AttendanceStatus, LeaveApplication, LeaveType } from '@/types';
 import {
@@ -162,6 +163,7 @@ export const StudentPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab }
             }
           />
 
+          <TodayClasses onOpenTimetable={() => setActiveTab('student-schedule')} />
           <StudentOverview
             totalPeriods={data.totalPeriods}
             attended={attended}
@@ -258,7 +260,7 @@ export const StudentPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab }
       {activeTab === 'student-marks' && <StudentMarksTab />}
       {activeTab === 'student-assignments' && <StudentAssignmentsTab notify={setNotice} />}
       {activeTab === 'student-fees' && <StudentFeesTab notify={setNotice} />}
-      {activeTab === 'student-schedule' && <ScheduleTab description="Your exams, holidays and college events." />}
+      {activeTab === 'student-schedule' && <ScheduleTab description="Your weekly timetable, exams, holidays and college events." />}
 
       {/* Apply for leave */}
       <Modal

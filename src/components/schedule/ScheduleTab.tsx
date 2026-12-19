@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import type { CalendarEvent, ExamSlot } from '@/types';
-import { todayIST } from '@/lib/rules';
-import { Badge, Button, Card, EmptyState, PageHeader, formatDate } from '@/components/ui';
+import { PERIOD_TIMES, todayIST } from '@/lib/rules';
+import { Badge, Button, Card, CardHeader, EmptyState, PageHeader, SelectField, formatDate } from '@/components/ui';
+import { TimetableGrid, useTimetable } from './TimetableGrid';
 import { CalendarDays, Clock, MapPin } from 'lucide-react';
 
 export type ScheduleExam = ExamSlot & { courseCode: string; courseTitle: string; typeLabel: string };
@@ -15,7 +16,32 @@ const EVENT_LABEL = { HOLIDAY: 'Holiday', EVENT: 'Event', DEADLINE: 'Deadline' }
 const longDate = (d: string) =>
   new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-/** Upcoming exams and calendar events for the signed-in user, grouped by date. */
+/** The user's weekly timetable; a division filter appears when it spans several (HOD). */
+function WeeklyTimetable() {
+  const { data } = useTimetable();
+  const [division, setDivision] = useState('');
+  if (!data?.slots.length) return null;
+  const divisions = [...new Set(data.slots.flatMap((e) => e.divisions))].sort();
+  const current = divisions.includes(division) ? division : divisions[0];
+  const entries = divisions.length > 1 ? data.slots.filter((e) => e.divisions.includes(current)) : data.slots;
+  return (
+    <Card className="mb-5">
+      <CardHeader
+        className="mb-4"
+        title="Weekly timetable"
+        description={data.today.holiday ? `Today is a holiday: ${data.today.holiday}.` : `${PERIOD_TIMES.length} periods, ${PERIOD_TIMES[0][0]}–${PERIOD_TIMES.at(-1)![1]}, Monday to Saturday.`}
+        actions={
+          divisions.length > 1 && (
+            <SelectField ariaLabel="Division" fullWidth={false} minWidth={140} value={current} onChange={setDivision} options={divisions.map((d) => ({ value: d, label: d }))} />
+          )
+        }
+      />
+      <TimetableGrid entries={entries} todayDay={data.today.day} />
+    </Card>
+  );
+}
+
+/** Weekly timetable, then upcoming exams and calendar events grouped by date. */
 export function ScheduleTab({ description }: { description: string }) {
   const [data, setData] = useState<{ exams: ScheduleExam[]; events: CalendarEvent[] } | null>(null);
   const [showPast, setShowPast] = useState(false);
@@ -41,6 +67,7 @@ export function ScheduleTab({ description }: { description: string }) {
         description={description}
         actions={<Button variant="ghost" onClick={() => setShowPast((v) => !v)}>{showPast ? 'Upcoming only' : 'Include past'}</Button>}
       />
+      <WeeklyTimetable />
       {data === null ? (
         <Card><p className="text-sm text-slate-500">Loading…</p></Card>
       ) : items.length === 0 ? (

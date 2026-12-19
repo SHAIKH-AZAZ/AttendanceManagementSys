@@ -152,4 +152,26 @@ expect "no lectures on a holiday"            400 "$(code -b "$JAR/fac" "${J[@]}"
 expect "admin removes holiday"               200 "$(code -b "$JAR/adm" -X DELETE "$BASE/api/admin/events/$HOL")"
 expect "admin removes exam"                  200 "$(code -b "$JAR/adm" -X DELETE "$BASE/api/admin/exams/$EXID")"
 
+# --- Weekly timetable (after the holiday is removed, so "today" is a normal day) ---
+TJ=(-H 'Content-Type: application/json')
+slot() { code -b "$JAR/adm" "${TJ[@]}" -d "$1" "$BASE/api/admin/timetable"; }
+slot_err() { curl -s -b "$JAR/adm" "${TJ[@]}" -d "$1" "$BASE/api/admin/timetable" | json "d.get('error','')"; }
+expect "admin sees the seeded timetable"     20 "$(curl -s -b "$JAR/adm" "$BASE/api/timetable" | json "len(d['slots'])")"
+expect "timetable reports today"             "$TODAY $(( $(TZ=Asia/Kolkata date +%u) % 7 ))" "$(curl -s -b "$JAR/fac" "$BASE/api/timetable" | json "d['today']['date']+' '+str(d['today']['day'])")"
+expect "teacher sees only own classes"       "['sec-dbms-a']" "$(curl -s -b "$JAR/fac2" "$BASE/api/timetable" | json "sorted({e['sectionId'] for e in d['slots']})")"
+expect "student sees only enrolled classes"  "6 ['sec-ds-b']" "$(curl -s -b "$JAR/imp" "$BASE/api/timetable" | json "str(len(d['slots']))+' '+str(sorted({e['sectionId'] for e in d['slots']}))")"
+expect "slots carry subject and teacher"     "CS-301 Prof. Rajesh Sharma" "$(curl -s -b "$JAR/imp" "$BASE/api/timetable" | json "d['slots'][0]['courseCode']+' '+d['slots'][0]['facultyName']")"
+expect "faculty can't edit the timetable"    403 "$(code -b "$JAR/fac" "${TJ[@]}" -d '{"sectionId":"sec-ds-b","day":1,"period":6}' "$BASE/api/admin/timetable")"
+expect "teacher double-booking refused"      409 "$(slot '{"sectionId":"sec-ds-b","day":1,"period":1,"room":"Z-1"}')"
+expect "clash names the teacher"             yes "$(slot_err '{"sectionId":"sec-ds-b","day":1,"period":1,"room":"Z-1"}' | grep -q 'already teaches' && echo yes || echo no)"
+expect "room double-booking refused"         409 "$(slot '{"sectionId":"sec-ds-b","day":2,"period":1,"room":"a-101"}')"
+expect "theory over a lab batch refused"     409 "$(slot '{"sectionId":"sec-dbms-a","day":1,"period":6,"room":"Z-2"}')"
+expect "slot past the last period refused"   400 "$(slot '{"sectionId":"sec-ds-a","day":2,"period":6,"periods":2}')"
+expect "Sunday refused"                      400 "$(slot '{"sectionId":"sec-ds-a","day":7,"period":1}')"
+A3=$(curl -s -b "$JAR/adm" "${TJ[@]}" -d '{"courseId":"course-ds","kind":"LAB","divisions":["5CEA"],"batch":"A3","name":"5CEA lab A3","facultyId":"user-faculty-2"}' "$BASE/api/admin/sections" | json "d['section']['id']")
+SLOT=$(curl -s -b "$JAR/adm" "${TJ[@]}" -d "{\"sectionId\":\"$A3\",\"day\":1,\"period\":5,\"room\":\"LAB-4\"}" "$BASE/api/admin/timetable" | json "d.get('slot',{}).get('id','')+' '+str(d.get('slot',{}).get('periods',''))")
+expect "parallel lab batch allowed (2 periods by default)" yes "$(echo "$SLOT" | grep -qE '^slot-.* 2$' && echo yes || echo no)"
+expect "admin removes a slot"                200 "$(code -b "$JAR/adm" -X DELETE "$BASE/api/admin/timetable/${SLOT%% *}")"
+expect "removing it again is 404"            404 "$(code -b "$JAR/adm" -X DELETE "$BASE/api/admin/timetable/${SLOT%% *}")"
+
 exit $fail

@@ -20,6 +20,7 @@ import Box from '@mui/material/Box';
 import {
   BarChart3,
   BookOpen,
+  CalendarClock,
   CalendarDays,
   ChevronDown,
   ClipboardCheck,
@@ -84,6 +85,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   'admin-overview': LayoutDashboard,
   'admin-users': Users,
   'admin-structure': Network,
+  'admin-timetable': CalendarClock,
   'admin-schedule': CalendarDays,
   'admin-fees': Wallet,
   'admin-import': FileUp,
