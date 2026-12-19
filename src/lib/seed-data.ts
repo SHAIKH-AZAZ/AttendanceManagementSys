@@ -9,6 +9,7 @@ import {
   LeaveApplication,
   SystemAuditLog,
   ComplianceThreshold,
+  TimetableSlot,
 } from '@/types';
 
 export const INITIAL_CAMPUSES: Campus[] = [
@@ -381,6 +382,26 @@ function generateHistoricalSessions(): LectureSession[] {
 }
 
 export const INITIAL_SESSIONS: LectureSession[] = generateHistoricalSessions();
+
+// Weekly timetable, Monday (1) to Saturday (6). No teacher or division is double-booked.
+const SLOT_ROWS: [sectionId: string, day: number, period: number, periods: number, room: string][] = [
+  ['sec-ds-a', 1, 1, 1, 'A-101'], ['sec-dbms-a', 1, 2, 1, 'A-101'], ['sec-ds-b', 1, 3, 1, 'A-102'], ['sec-ds-lab-a1', 1, 5, 2, 'LAB-3'],
+  ['sec-dbms-a', 2, 1, 1, 'A-101'], ['sec-ds-a', 2, 2, 1, 'A-101'], ['sec-ds-b', 2, 4, 1, 'A-102'],
+  ['sec-ds-b', 3, 1, 1, 'A-102'], ['sec-ds-a', 3, 3, 1, 'A-101'], ['sec-dbms-a', 3, 4, 1, 'A-101'],
+  ['sec-ds-a', 4, 1, 1, 'A-101'], ['sec-ds-b', 4, 2, 1, 'A-102'], ['sec-dbms-a', 4, 3, 1, 'A-101'], ['sec-ds-lab-a1', 4, 5, 2, 'LAB-3'],
+  ['sec-dbms-a', 5, 1, 1, 'A-101'], ['sec-ds-b', 5, 2, 1, 'A-102'], ['sec-ds-a', 5, 4, 1, 'A-101'],
+  ['sec-ds-a', 6, 1, 1, 'A-101'], ['sec-dbms-a', 6, 2, 1, 'A-101'], ['sec-ds-b', 6, 3, 1, 'A-102'],
+];
+export const INITIAL_TIMETABLE: TimetableSlot[] = SLOT_ROWS.map(([sectionId, day, period, periods, room], i) => ({
+  id: `slot-${i + 1}`,
+  sectionId,
+  day,
+  period,
+  periods,
+  room,
+  createdBy: 'user-admin-1',
+  createdAt: '2026-07-01T09:00:00.000Z',
+}));
 
 export const INITIAL_LEAVES: LeaveApplication[] = [
   {

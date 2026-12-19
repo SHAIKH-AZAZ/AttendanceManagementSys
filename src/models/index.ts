@@ -2,6 +2,7 @@ import mongoose, { Schema, type Model } from 'mongoose';
 import type {
   CalendarEvent,
   ExamSlot,
+  TimetableSlot,
   AppNotification,
   Assessment,
   Assignment,
@@ -314,6 +315,22 @@ const ExamSlotSchema = new Schema(
 );
 ExamSlotSchema.index({ date: 1 });
 
+const TimetableSlotSchema = new Schema(
+  {
+    _id: str,
+    sectionId: str,
+    day: { type: Number, required: true },
+    period: { type: Number, required: true },
+    periods: { type: Number, default: 1 },
+    room: { type: String, default: '' },
+    createdBy: str,
+    createdAt: str,
+  },
+  opts
+);
+TimetableSlotSchema.index({ day: 1 });
+TimetableSlotSchema.index({ sectionId: 1 });
+
 const CalendarEventSchema = new Schema(
   {
     _id: str,
@@ -401,5 +418,6 @@ export const AssignmentModel = model<Doc<Assignment>>('Assignment', AssignmentSc
 export const SubmissionModel = model<Doc<Submission>>('Submission', SubmissionSchema);
 export const ExamSlotModel = model<Doc<ExamSlot>>('ExamSlot', ExamSlotSchema);
 export const CalendarEventModel = model<Doc<CalendarEvent>>('CalendarEvent', CalendarEventSchema);
+export const TimetableSlotModel = model<Doc<TimetableSlot>>('TimetableSlot', TimetableSlotSchema);
 export const FeeModel = model<Doc<Fee>>('Fee', FeeSchema);
 export const FeePaymentModel = model<Doc<FeePayment>>('FeePaymentAttempt', FeePaymentSchema);

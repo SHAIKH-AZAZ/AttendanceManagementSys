@@ -9,6 +9,33 @@ export const MIN_ATTENDANCE_PERCENT = 75;
 /** Today's date in India (YYYY-MM-DD), regardless of the server's own time zone. */
 export const todayIST = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
+/**
+ * Timetable periods, India time: the college day runs 11:00–17:00 as six 1-hour periods.
+ * Add a lunch break or change lengths here; everything else follows this list.
+ */
+export const PERIOD_TIMES: [start: string, end: string][] = [
+  ['11:00', '12:00'],
+  ['12:00', '13:00'],
+  ['13:00', '14:00'],
+  ['14:00', '15:00'],
+  ['15:00', '16:00'],
+  ['16:00', '17:00'],
+];
+export const PERIODS_PER_DAY = PERIOD_TIMES.length;
+/** Teaching days (index + 1 = day number, Monday = 1). */
+export const TEACHING_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** Day of the week of a YYYY-MM-DD date: 0 = Sunday … 6 = Saturday (time-zone safe). */
+export const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+
+/** "P3" or "P5–P6". */
+export const periodLabel = (s: { period: number; periods: number }) =>
+  s.periods > 1 ? `P${s.period}–P${s.period + s.periods - 1}` : `P${s.period}`;
+
+/** Clock time a slot covers, e.g. "15:00–17:00" for P5–P6. */
+export const slotTime = (s: { period: number; periods: number }) =>
+  `${PERIOD_TIMES[s.period - 1]?.[0] ?? '?'}–${PERIOD_TIMES[s.period + s.periods - 2]?.[1] ?? '?'}`;
+
 /** `date` minus `days`, as YYYY-MM-DD. */
 /** True once an ISO deadline is behind us (read at render time; updates on next render). */
 export const isPast = (iso: string) => Date.now() > Date.parse(iso);

@@ -326,6 +326,34 @@ export interface ExamSlot {
   createdAt: string;
 }
 
+/**
+ * One weekly timetable slot. Subject, teacher, divisions and batch come from the
+ * class (section), so reallocating a teacher updates the timetable too.
+ */
+export interface TimetableSlot {
+  id: string;
+  sectionId: string;
+  day: number; // 1 = Monday … 6 = Saturday
+  period: number; // first period, 1-based
+  periods: number; // consecutive periods (a lab is usually 2)
+  room: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+/** A slot joined with its class, as /api/timetable returns it. */
+export type TimetableEntry = TimetableSlot & {
+  courseId: string;
+  courseCode: string;
+  courseTitle: string;
+  sectionName: string;
+  kind: 'THEORY' | 'LAB';
+  divisions: string[];
+  batch?: string;
+  facultyId: string;
+  facultyName: string;
+};
+
 export type EventKind = 'HOLIDAY' | 'EVENT' | 'DEADLINE';
 
 /** Academic calendar entry. Holidays block starting lectures on those days. */

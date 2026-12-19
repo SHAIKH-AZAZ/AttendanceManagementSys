@@ -8,6 +8,7 @@ import {
   LectureSessionModel,
   SectionModel,
   SystemAuditLogModel,
+  TimetableSlotModel,
   TrimesterModel,
   UserModel,
 } from '@/models';
@@ -19,6 +20,7 @@ import {
   INITIAL_LEAVES,
   INITIAL_SECTIONS,
   INITIAL_SESSIONS,
+  INITIAL_TIMETABLE,
   INITIAL_TRIMESTERS,
   INITIAL_USERS,
 } from './seed-data';
@@ -54,6 +56,7 @@ async function insertSeed() {
   );
   await insertAll(LectureSessionModel, INITIAL_SESSIONS.map(toDoc));
   await insertAll(LeaveApplicationModel, INITIAL_LEAVES.map(toDoc));
+  await insertAll(TimetableSlotModel, INITIAL_TIMETABLE.map(toDoc));
   await insertAll(SystemAuditLogModel, INITIAL_AUDIT_LOGS.map(toDoc));
 }
 

@@ -6,10 +6,11 @@ import { useMeta, type MetaSection } from '@/hooks/useMeta';
 import { MarksTab } from './MarksTab';
 import { AssignmentsTab } from './AssignmentsTab';
 import { ScheduleTab } from '@/components/schedule/ScheduleTab';
+import { SlotSummary, useTimetable } from '@/components/schedule/TimetableGrid';
 import { AttendanceRoster } from './AttendanceRoster';
 import type { PortalProps } from '@/lib/navigation';
 import { ATTENDANCE_ENTRY_WINDOW_DAYS, daysBefore, todayIST } from '@/lib/rules';
-import type { AttendanceRecord, AttendanceStatus, LectureSession, StudentComplianceStats } from '@/types';
+import type { AttendanceRecord, AttendanceStatus, LectureSession, StudentComplianceStats, TimetableEntry } from '@/types';
 import {
   ATTENDANCE_ORDER,
   ATTENDANCE_STATUS,
@@ -43,6 +44,7 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  CalendarClock,
   CalendarPlus,
   CheckCircle2,
   ClipboardCheck,
@@ -94,6 +96,8 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
     if (!sectionId && mySections[0]) setSectionId(mySections[0].id);
     if (!defaultersClassId && mySections[0]) setDefaultersClassId(mySections[0].id);
   }, [mySections, sectionId, defaultersClassId]);
+
+  const timetable = useTimetable();
 
   const loadSessions = useCallback(async () => {
     const res = await fetch('/api/sessions');
@@ -171,13 +175,17 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- openLecture is recreated each render
   }, [activeTab, sectionId, sessions, openSession, dirty]);
 
-  const startLecture = async () => {
+  // Takes its values as arguments so the timetable can start a lecture in one tap (state set
+  // in the same handler would still be stale here). The start form passes nothing.
+  const startLecture = async (
+    lecture = { sectionId, lectureDate: newDate, sessionTitle: newTitle, periods: Number(newPeriods) }
+  ) => {
     setBusy(true);
     try {
       const res = await fetch('/api/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sectionId, lectureDate: newDate, sessionTitle: newTitle, periods: Number(newPeriods) }),
+        body: JSON.stringify(lecture),
       });
       const data = await res.json();
       await loadSessions();
@@ -195,6 +203,17 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
       setBusy(false);
     }
   };
+
+  /** One tap from today's timetable: open Take attendance with a new lecture for this slot. */
+  const startFromSlot = (slot: TimetableEntry) =>
+    guard(() => {
+      setSectionId(slot.sectionId);
+      setNewDate(today());
+      setNewTitle('');
+      setNewPeriods(String(slot.periods));
+      setActiveTab('faculty-attendance');
+      startLecture({ sectionId: slot.sectionId, lectureDate: today(), sessionTitle: '', periods: slot.periods });
+    });
 
   // A single change ends the Undo offer: undoing a bulk change afterwards would also revert it.
   const setStatus = (studentId: string, status: AttendanceStatus) => {
@@ -313,6 +332,14 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
           <PageHeader
             title={`Hello, ${user?.fullName}`}
             description={`You teach ${mySections.length} ${mySections.length === 1 ? 'class' : 'classes'} this term. Pick a class to take today's attendance.`}
+          />
+          <TodayCard
+            timetable={timetable.data}
+            sessionsFor={sessionsFor}
+            busy={busy}
+            onStart={startFromSlot}
+            onContinue={goTakeAttendance}
+            onOpenTimetable={() => setActiveTab('faculty-schedule')}
           />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard label="Classes" value={mySections.length} icon={BookOpen} />
@@ -453,7 +480,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
                         ? `Last lecture: ${sessionsFor(sectionId)[0].sessionNumber} on ${formatDate(sessionsFor(sectionId)[0].lectureDate)}`
                         : 'This will be the first lecture for this class.'}
                     </p>
-                    <Button variant="primary" icon={CalendarPlus} loading={busy} disabled={!newDate} onClick={startLecture}>
+                    <Button variant="primary" icon={CalendarPlus} loading={busy} disabled={!newDate} onClick={() => startLecture()}>
                       Start lecture
                     </Button>
                   </div>
@@ -722,7 +749,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
 
       {activeTab === 'faculty-marks' && <MarksTab sections={mySections} classLabel={classLabel} notify={setNotice} />}
       {activeTab === 'faculty-assignments' && <AssignmentsTab sections={mySections} classLabel={classLabel} notify={setNotice} />}
-      {activeTab === 'faculty-schedule' && <ScheduleTab description="Exams for the subjects you teach, holidays and college events." />}
+      {activeTab === 'faculty-schedule' && <ScheduleTab description="Your weekly timetable, exams for the subjects you teach, holidays and college events." />}
 
       {/* Lock confirmation */}
       <Modal
@@ -784,3 +811,61 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
     </div>
   );
 };
+
+/**
+ * Today's timetable with one action per slot: Start, Continue draft, or Submitted.
+ * A class with two slots today matches its lectures from today in order.
+ */
+function TodayCard({
+  timetable,
+  sessionsFor,
+  busy,
+  onStart,
+  onContinue,
+  onOpenTimetable,
+}: {
+  timetable: ReturnType<typeof useTimetable>['data'];
+  sessionsFor: (sectionId: string) => LectureSession[];
+  busy: boolean;
+  onStart: (slot: TimetableEntry) => void;
+  onContinue: (sectionId: string) => void;
+  onOpenTimetable: () => void;
+}) {
+  if (!timetable?.slots.length) return null; // no timetable entered for this teacher
+  const { date, day, holiday } = timetable.today;
+  const slots = timetable.slots.filter((e) => e.day === day).sort((a, b) => a.period - b.period);
+  return (
+    <Card className="mb-6">
+      <CardHeader
+        className="mb-3"
+        title="Today"
+        description={holiday ? `Holiday: ${holiday}. No lectures today.` : slots.length ? 'From your weekly timetable.' : 'No classes in your timetable today.'}
+        actions={<Button variant="ghost" icon={CalendarClock} onClick={onOpenTimetable}>Weekly timetable</Button>}
+      />
+      {!holiday && slots.length > 0 && (
+        <ul className="divide-y divide-slate-100 border-t border-slate-200">
+          {slots.map((slot) => {
+            const nth = slots.filter((x) => x.sectionId === slot.sectionId).indexOf(slot);
+            const lecture = sessionsFor(slot.sectionId)
+              .filter((x) => x.lectureDate === date)
+              .sort((a, b) => a.sessionNumber - b.sessionNumber)[nth];
+            return (
+              <li key={slot.id} className="py-3 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <SlotSummary entry={slot} />
+                </div>
+                {lecture?.isLocked ? (
+                  <Badge tone="good" icon={CheckCircle2}>Submitted</Badge>
+                ) : lecture ? (
+                  <Button onClick={() => onContinue(slot.sectionId)}>Continue draft</Button>
+                ) : (
+                  <Button variant="primary" icon={ClipboardCheck} disabled={busy} onClick={() => onStart(slot)}>Start</Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}

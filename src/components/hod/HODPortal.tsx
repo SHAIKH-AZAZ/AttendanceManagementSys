@@ -443,7 +443,7 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
       )}
 
       {activeTab === 'hod-marks' && <MarksReviewTab classLabel={classLabel} notify={setNotice} />}
-      {activeTab === 'hod-schedule' && <ScheduleTab description="Exams for your department's subjects, holidays and college events." />}
+      {activeTab === 'hod-schedule' && <ScheduleTab description="Your department's weekly timetable, exams, holidays and college events." />}
 
       {/* ----------------------------------------------------------- Allocation */}
       {activeTab === 'hod-allocation' && (
