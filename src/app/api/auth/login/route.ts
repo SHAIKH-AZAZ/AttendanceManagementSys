@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { AuthError, dbService } from '@/lib/db-service';
+import { VIEW_TERM_COOKIE } from '@/lib/services/terms';
 import {
   SESSION_COOKIE,
   createSessionToken,
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
     const user = await dbService.authenticate(email, password);
     const response = NextResponse.json({ message: 'Login successful', user: toPublicUser(user) });
     response.cookies.set(SESSION_COOKIE, createSessionToken(user.id), sessionCookieOptions);
+    response.cookies.delete(VIEW_TERM_COOKIE); // a fresh session starts on the current semester
     return response;
   } catch (error) {
     if (error instanceof AuthError) return NextResponse.json({ error: error.message }, { status: 401 });

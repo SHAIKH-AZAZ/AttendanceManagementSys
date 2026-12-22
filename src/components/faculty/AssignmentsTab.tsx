@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { useViewTerm } from '@/components/layout/ViewTerm';
 import TextField from '@mui/material/TextField';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -45,6 +46,7 @@ export function AssignmentsTab({
   classLabel: (id: string) => string;
   notify: (n: { tone: NoticeTone; text: string }) => void;
 }) {
+  const readOnly = !!useViewTerm().viewing; // finished semester: view only
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? '');
   const [rows, setRows] = useState<Row[]>([]);
   const [detail, setDetail] = useState<{ assignment: Assignment; attachments: StoredFile[]; roster: RosterRow[] } | null>(null);
@@ -183,7 +185,7 @@ export function AssignmentsTab({
                       <TableCell className="text-slate-600 whitespace-nowrap">{s ? dueText(s.submittedAt) : '—'}</TableCell>
                       <TableCell className="text-slate-600">{s?.gradedAt ? (s.marks ?? '✓') : '—'}</TableCell>
                       <TableCell align="right">
-                        {s && (
+                        {s && !readOnly && (
                           <Button
                             size="sm"
                             variant={s.gradedAt ? 'ghost' : 'primary'}
@@ -248,7 +250,7 @@ export function AssignmentsTab({
         actions={
           <>
             <SelectField label="Subject · class" fullWidth={false} value={sectionId} onChange={setSectionId} minWidth={320} options={sections.map((s) => ({ value: s.id, label: classLabel(s.id) }))} />
-            <Button
+            {!readOnly && <Button
               variant="primary"
               icon={Plus}
               onClick={() => {
@@ -259,13 +261,13 @@ export function AssignmentsTab({
               }}
             >
               New assignment
-            </Button>
+            </Button>}
           </>
         }
       />
       <Card padded={false}>
         {rows.length === 0 ? (
-          <EmptyState icon={BookOpenCheck} title="No assignments for this class" description="Students get a notification when you publish one." />
+          <EmptyState icon={BookOpenCheck} title="No assignments for this class" description={readOnly ? "None were set for this class." : "Students get a notification when you publish one."} />
         ) : (
           <TableContainer>
             <Table size="small" sx={{ minWidth: 680 }}>

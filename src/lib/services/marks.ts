@@ -5,7 +5,7 @@ import { connectToDatabase } from '../mongodb';
 import { dbService } from '../db-service';
 import { notify } from './notifications';
 import { MARKS_NEED_HOD_APPROVAL } from '../rules';
-import { isTermClosed, TERM_CLOSED, visibleTermIds } from './terms';
+import { isTermClosed, TERM_CLOSED, viewedTermIds } from './terms';
 
 /*
  * Marks for exams, tests and vivas. Flow:
@@ -78,8 +78,9 @@ export async function listAssessments(user: User, filter: { sectionId?: string; 
   const q: Record<string, unknown> = {};
   if (filter.status) q.status = filter.status;
   if (user.role === 'HOD') q.departmentId = user.departmentId;
-  // Current semester only.
-  const termSections = (await SectionModel.find({ trimesterId: { $in: await visibleTermIds(user) } }, { _id: 1 }).lean()).map((s) => s._id);
+  // One class: its own semester. Otherwise the semester being viewed.
+  const termFilter = filter.sectionId ? { _id: filter.sectionId } : { trimesterId: { $in: await viewedTermIds(user) } };
+  const termSections = (await SectionModel.find(termFilter, { _id: 1 }).lean()).map((s) => s._id);
   q.sectionId = filter.sectionId ? (termSections.includes(filter.sectionId) ? filter.sectionId : '__none__') : { $in: termSections };
   if (user.role === 'FACULTY') {
     const mine = await SectionModel.find({ facultyId: user.id, _id: { $in: termSections } }, { _id: 1 }).lean();
@@ -266,9 +267,10 @@ export async function deleteAssessment(user: User, id: string) {
 }
 
 /** A student's published marks, grouped by subject, with class statistics but no other student's marks. */
-export async function studentMarks(studentId: string) {
+export async function studentMarks(user: User) {
+  const studentId = user.id;
   await connectToDatabase();
-  const termSections = (await SectionModel.find({ trimesterId: { $in: await visibleTermIds({ role: 'STUDENT' }) } }, { _id: 1 }).lean()).map((s) => s._id);
+  const termSections = (await SectionModel.find({ trimesterId: { $in: await viewedTermIds(user) } }, { _id: 1 }).lean()).map((s) => s._id);
   const docs = await AssessmentModel.find({ status: 'PUBLISHED', 'entries.studentId': studentId, sectionId: { $in: termSections } }).sort({ date: -1 }).lean();
   const courses = new Map((await CourseModel.find().lean()).map((c) => [c._id, c]));
   const subjects = new Map<string, { courseId: string; code: string; title: string; items: unknown[]; scored: number; max: number }>();
