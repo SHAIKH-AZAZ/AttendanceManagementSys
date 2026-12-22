@@ -6,6 +6,7 @@ import { LoginPage } from '@/components/auth/LoginPage';
 import { ForcePasswordChange } from '@/components/auth/ChangePasswordForm';
 import CircularProgress from '@mui/material/CircularProgress';
 import { AppShell } from '@/components/layout/AppShell';
+import { ViewTermProvider } from '@/components/layout/ViewTerm';
 import { FacultyPortal } from '@/components/faculty/FacultyPortal';
 import { StudentPortal } from '@/components/student/StudentPortal';
 import { HODPortal } from '@/components/hod/HODPortal';
@@ -60,6 +61,7 @@ function DashboardContent() {
   };
 
   return (
+    <ViewTermProvider>
     <AppShell currentUser={user} onLogout={logout} activeTab={activeTab} setActiveTab={setActiveTab}>
       {user.role === 'FACULTY' && <FacultyPortal {...portalProps} />}
       {user.role === 'STUDENT' && <StudentPortal {...portalProps} />}
@@ -75,6 +77,7 @@ function DashboardContent() {
         />
       )}
     </AppShell>
+    </ViewTermProvider>
   );
 }
 
