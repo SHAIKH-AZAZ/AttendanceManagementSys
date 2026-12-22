@@ -1,3 +1,4 @@
+import { todayIST } from './rules';
 import {
   Campus,
   Department,
@@ -42,7 +43,8 @@ export const INITIAL_TRIMESTERS: Trimester[] = [
     name: 'Semester 5 (odd term 2026-27)',
     status: 'ACTIVE',
     startDate: '2026-07-01',
-    endDate: '2026-12-31',
+    // Keep the demo term running after its real end date, so the demo never goes blank.
+    endDate: [todayIST(), '2026-12-31'].sort()[1],
   },
 ];
 

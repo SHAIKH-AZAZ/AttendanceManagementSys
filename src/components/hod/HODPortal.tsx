@@ -13,6 +13,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { MarksReviewTab } from './MarksReviewTab';
 import { CorrectionsReviewTab } from './CorrectionsReviewTab';
+import { SubmissionsTab } from './SubmissionsTab';
 import { exportMarks } from '@/lib/marks-export';
 import { ScheduleTab } from '@/components/schedule/ScheduleTab';
 import { useMeta, type MetaSection } from '@/hooks/useMeta';
@@ -526,6 +527,8 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
       )}
 
       {/* -------------------------------------------------------------- Reports */}
+      {activeTab === 'hod-submissions' && <SubmissionsTab sections={deptSections} classLabel={classLabel} />}
+
       {activeTab === 'hod-reports' && (
         <>
           <PageHeader title="Reports" description="Examination-board eligibility reports, one per class. Only locked lectures are counted." />

@@ -29,6 +29,15 @@ export interface Department {
   isActive: boolean;
 }
 
+/** GET /api/monitoring: work the department's teachers have not submitted. */
+export interface SubmissionMonitoring {
+  from: string;
+  to: string;
+  missing: { date: string; period: number; periods: number; sectionId: string; facultyId: string; facultyName: string; canStillEnter: boolean }[];
+  drafts: { id: string; sectionId: string; facultyId: string; lectureDate: string; sessionNumber: number; sessionTitle: string }[];
+  marks: { id: string; sectionId: string; title: string; date: string; students: number; notEntered: number }[];
+}
+
 export interface Trimester {
   id: string;
   academicSession: string; // e.g. "2026-2027"
