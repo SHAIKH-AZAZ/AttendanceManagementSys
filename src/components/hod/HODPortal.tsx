@@ -14,6 +14,7 @@ import { useAuth } from '@/context/AuthContext';
 import { MarksReviewTab } from './MarksReviewTab';
 import { CorrectionsReviewTab } from './CorrectionsReviewTab';
 import { SubmissionsTab } from './SubmissionsTab';
+import { DetentionTab } from '@/components/reports/DetentionTab';
 import { exportMarks } from '@/lib/marks-export';
 import { ScheduleTab } from '@/components/schedule/ScheduleTab';
 import { useMeta, type MetaSection } from '@/hooks/useMeta';
@@ -528,6 +529,7 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
 
       {/* -------------------------------------------------------------- Reports */}
       {activeTab === 'hod-submissions' && <SubmissionsTab sections={deptSections} classLabel={classLabel} />}
+      {activeTab === 'hod-detention' && <DetentionTab notify={setNotice} />}
 
       {activeTab === 'hod-reports' && (
         <>

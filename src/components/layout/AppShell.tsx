@@ -45,6 +45,7 @@ import {
   Users,
   Wallet,
   type LucideIcon,
+  UserX,
 } from 'lucide-react';
 import type { User, UserRole } from '@/types';
 import { TABS } from '@/lib/navigation';
@@ -86,6 +87,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   'hod-allocation': Network,
   'hod-schedule': CalendarDays,
   'hod-submissions': CalendarX2,
+  'hod-detention': UserX,
   'hod-reports': BarChart3,
   'admin-overview': LayoutDashboard,
   'admin-users': Users,

@@ -8,6 +8,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { FinalisedDetentionLists } from '@/components/reports/DetentionTab';
 import { downloadCsv } from '@/lib/csv';
 import { exportMarks } from '@/lib/marks-export';
 import { useMeta } from '@/hooks/useMeta';
@@ -544,6 +545,7 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
               </TableContainer>
             )}
           </Card>
+          <FinalisedDetentionLists />
         </>
       )}
 
