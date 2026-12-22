@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks attendance warnings and CSV output.
+# Checks attendance warnings, CSV output and submission monitoring.
 # Run against a dev server on a freshly reset database:
 #   bun run db:reset --yes && bash scripts/reports-check.sh [base_url]
 set -u
@@ -12,6 +12,7 @@ code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 login() { code -c "$JAR/$1" -H 'Content-Type: application/json' -d "{\"email\":\"$2\",\"password\":\"$3\"}" "$BASE/api/auth/login"; }
 json() { python3 -c "import sys,json;d=json.load(sys.stdin);print($1)"; }
 J=(-H 'Content-Type: application/json')
+TODAY=$(TZ=Asia/Kolkata date +%F)
 
 login fac rajesh.sharma@univ.edu faculty123 >/dev/null
 login fac2 anita.desai@univ.edu faculty123 >/dev/null
@@ -51,5 +52,27 @@ const want = "\uFEFF\"Roll number\",\"Name\",\"Quiz (2026-01-01, out of 5)\"\r\n
   + "\uFEFF\"\u0027=1+1\",\"say \"\"hi\"\", ok\",-2\r\n";
 console.log(got === want ? "ok" : JSON.stringify(got));
 ')"
+
+# --- Submission monitoring ---
+for who in stu fac adm; do expect "$who can't open monitoring" 403 "$(code -b "$JAR/$who" "$BASE/api/monitoring")"; done
+expect "other department sees none of it"    0 "$(curl -s -b "$JAR/hod2" "$BASE/api/monitoring" | json "len(d['missing'])+len(d['drafts'])+len(d['marks'])")"
+MON=$(curl -s -b "$JAR/hod" "$BASE/api/monitoring")
+expect "no missing lecture today or later"   True "$(echo "$MON" | json "all(m['date']<'$TODAY' for m in d['missing'])")"
+N=$(echo "$MON" | json "len(d['missing'])")
+LATE=$(echo "$MON" | json "next((m['date'] for m in d['missing'] if m['sectionId']=='sec-ds-b' and m['canStillEnter']), '')")
+enter() { # section, date, status for everyone → creates, submits and locks a lecture
+  local s; s=$(curl -s -b "$JAR/fac" "${J[@]}" -d "{\"sectionId\":\"$1\",\"lectureDate\":\"$2\"}" "$BASE/api/sessions")
+  echo "$s" | python3 -c "import sys,json;s=json.load(sys.stdin)['session'];print(json.dumps({'records':[{**r,'status':'$3'} for r in s['records']]}))" >"$JAR/body"
+  code -b "$JAR/fac" "${J[@]}" -d @"$JAR/body" "$BASE/api/sessions/$(echo "$s" | json "d['session']['id']")/submit"
+}
+expect "a missed lecture can be entered"     200 "$(enter sec-ds-b "$LATE" PRESENT)"
+expect "it is no longer missing"             "$((N-1)) False" "$(curl -s -b "$JAR/hod" "$BASE/api/monitoring" | json "str(len(d['missing']))+' '+str(any(m['sectionId']=='sec-ds-b' and m['date']=='$LATE' for m in d['missing']))")"
+HOL=$(echo "$MON" | json "next(m['date'] for m in d['missing'] if m['date']!='$LATE')")
+EV=$(curl -s -b "$JAR/adm" "${J[@]}" -d "{\"title\":\"Test holiday\",\"kind\":\"HOLIDAY\",\"date\":\"$HOL\"}" "$BASE/api/admin/events" | json "d['event']['id']")
+expect "holidays are skipped"                False "$(curl -s -b "$JAR/hod" "$BASE/api/monitoring" | json "any(m['date']=='$HOL' for m in d['missing'])")"
+code -b "$JAR/adm" -X DELETE "$BASE/api/admin/events/$EV" >/dev/null
+YDAY=$(TZ=Asia/Kolkata date -d yesterday +%F)
+AID=$(curl -s -b "$JAR/fac" "${J[@]}" -d '{"sectionId":"sec-ds-a","title":"Quiz 9","component":"Quiz","date":"'"$YDAY"'","maxMarks":10}' "$BASE/api/assessments" | json "d['assessment']['id']")
+expect "marks never entered are listed"      True "$(curl -s -b "$JAR/hod" "$BASE/api/monitoring" | json "any(m['id']=='$AID' and m['notEntered']==m['students']>0 for m in d['marks'])")"
 
 exit $fail
