@@ -174,4 +174,42 @@ expect "parallel lab batch allowed (2 periods by default)" yes "$(echo "$SLOT" |
 expect "admin removes a slot"                200 "$(code -b "$JAR/adm" -X DELETE "$BASE/api/admin/timetable/${SLOT%% *}")"
 expect "removing it again is 404"            404 "$(code -b "$JAR/adm" -X DELETE "$BASE/api/admin/timetable/${SLOT%% *}")"
 
+# --- Attendance corrections ---
+CJ=(-H 'Content-Type: application/json')
+# A locked lecture of Rajesh's, its first student, and a status different from the current one.
+read -r LEC SID FROM <<<"$(curl -s -b "$JAR/fac" "$BASE/api/sessions?isLocked=true" | json "(lambda s: s['id']+' '+s['records'][0]['studentId']+' '+s['records'][0]['status'])([x for x in d['sessions'] if x['facultyId']=='user-faculty-1' and x['records']][0])")"
+TO=$( [ "$FROM" = PRESENT ] && echo ABSENT || echo PRESENT )
+DRAFT=$(curl -s -b "$JAR/fac" "$BASE/api/sessions?isLocked=false" | json "next((x['id'] for x in d['sessions']), '')")
+BODY="{\"changes\":[{\"studentId\":\"$SID\",\"to\":\"$TO\"}],\"reason\":\"Marked the wrong row\"}"
+creq() { code -b "$JAR/$1" "${CJ[@]}" -d "$2" "$BASE/api/sessions/$3/corrections"; }
+expect "correction on a draft refused"       400 "$(creq fac "$BODY" "$DRAFT")"
+expect "other teacher can't request"         403 "$(creq fac2 "$BODY" "$LEC")"
+expect "student can't request"               403 "$(creq stu "$BODY" "$LEC")"
+expect "unknown student refused"             400 "$(creq fac '{"changes":[{"studentId":"nobody","to":"PRESENT"}],"reason":"x"}' "$LEC")"
+expect "unchanged status refused"            400 "$(creq fac "{\"changes\":[{\"studentId\":\"$SID\",\"to\":\"$FROM\"}],\"reason\":\"x\"}" "$LEC")"
+expect "reason required"                     400 "$(creq fac "{\"changes\":[{\"studentId\":\"$SID\",\"to\":\"$TO\"}],\"reason\":\" \"}" "$LEC")"
+CORR=$(curl -s -b "$JAR/fac" "${CJ[@]}" -d "$BODY" "$BASE/api/sessions/$LEC/corrections" | json "d.get('correction',{}).get('id','')")
+expect "teacher requests a correction"       yes "$( [ -n "$CORR" ] && echo yes || echo no)"
+expect "from is taken from the record"       "$FROM" "$(curl -s -b "$JAR/fac" "$BASE/api/corrections" | json "[c for c in d['corrections'] if c['id']=='$CORR'][0]['changes'][0]['from']")"
+expect "second pending request refused"      409 "$(creq fac "$BODY" "$LEC")"
+expect "HOD sees it pending"                 True "$(curl -s -b "$JAR/hod" "$BASE/api/corrections?status=PENDING" | json "any(c['id']=='$CORR' for c in d['corrections'])")"
+expect "students can't list corrections"     403 "$(code -b "$JAR/stu" "$BASE/api/corrections")"
+expect "other teacher can't withdraw"        404 "$(code -b "$JAR/fac2" -X DELETE "$BASE/api/corrections/$CORR")"
+expect "teacher withdraws"                   200 "$(code -b "$JAR/fac" -X DELETE "$BASE/api/corrections/$CORR")"
+expect "withdrawn can't be approved"         409 "$(code -b "$JAR/hod" "${CJ[@]}" -d '{"status":"APPROVED"}' "$BASE/api/corrections/$CORR/review")"
+CORR=$(curl -s -b "$JAR/fac" "${CJ[@]}" -d "$BODY" "$BASE/api/sessions/$LEC/corrections" | json "d.get('correction',{}).get('id','')")
+expect "new request after withdrawal"        yes "$( [ -n "$CORR" ] && echo yes || echo no)"
+expect "faculty can't approve"               403 "$(code -b "$JAR/fac" "${CJ[@]}" -d '{"status":"APPROVED"}' "$BASE/api/corrections/$CORR/review")"
+expect "rejection needs a comment"           400 "$(code -b "$JAR/hod" "${CJ[@]}" -d '{"status":"REJECTED"}' "$BASE/api/corrections/$CORR/review")"
+expect "unknown decision refused"            400 "$(code -b "$JAR/hod" "${CJ[@]}" -d '{"status":"MAYBE"}' "$BASE/api/corrections/$CORR/review")"
+expect "HOD approves"                        200 "$(code -b "$JAR/hod" "${CJ[@]}" -d '{"status":"APPROVED"}' "$BASE/api/corrections/$CORR/review")"
+expect "record now has the new status"       "$TO" "$(curl -s -b "$JAR/fac" "$BASE/api/sessions/$LEC" | json "[r for r in d['session']['records'] if r['studentId']=='$SID'][0]['status']")"
+expect "summary recomputed"                  True "$(curl -s -b "$JAR/fac" "$BASE/api/sessions/$LEC" | json "(lambda s: s['summary']['presentCount']==sum(r['status']=='PRESENT' for r in s['records']))(d['session'])")"
+expect "approving twice refused"             409 "$(code -b "$JAR/hod" "${CJ[@]}" -d '{"status":"APPROVED"}' "$BASE/api/corrections/$CORR/review")"
+expect "teacher notified of the decision"    True "$(curl -s -b "$JAR/fac" "$BASE/api/notifications" | json "any(n['title']=='Correction approved' for n in d['items'])")"
+# Stale request: approve a change, then ask to move the same student "from" the old status again.
+CORR2=$(curl -s -b "$JAR/fac" "${CJ[@]}" -d "{\"changes\":[{\"studentId\":\"$SID\",\"to\":\"$FROM\"}],\"reason\":\"Undo\"}" "$BASE/api/sessions/$LEC/corrections" | json "d.get('correction',{}).get('id','')")
+expect "rejection with a comment"            200 "$(code -b "$JAR/hod" "${CJ[@]}" -d '{"status":"REJECTED","reviewComments":"Keep it"}' "$BASE/api/corrections/$CORR2/review")"
+expect "rejected request left the record"    "$TO" "$(curl -s -b "$JAR/fac" "$BASE/api/sessions/$LEC" | json "[r for r in d['session']['records'] if r['studentId']=='$SID'][0]['status']")"
+
 exit $fail

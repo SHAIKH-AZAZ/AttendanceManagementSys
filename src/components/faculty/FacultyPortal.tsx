@@ -8,9 +8,10 @@ import { AssignmentsTab } from './AssignmentsTab';
 import { ScheduleTab } from '@/components/schedule/ScheduleTab';
 import { SlotSummary, useTimetable } from '@/components/schedule/TimetableGrid';
 import { AttendanceRoster } from './AttendanceRoster';
+import { CorrectionPanel } from './CorrectionPanel';
 import type { PortalProps } from '@/lib/navigation';
 import { ATTENDANCE_ENTRY_WINDOW_DAYS, daysBefore, todayIST } from '@/lib/rules';
-import type { AttendanceRecord, AttendanceStatus, LectureSession, StudentComplianceStats, TimetableEntry } from '@/types';
+import type { AttendanceCorrection, AttendanceRecord, AttendanceStatus, LectureSession, StudentComplianceStats, TimetableEntry } from '@/types';
 import {
   ATTENDANCE_ORDER,
   ATTENDANCE_STATUS,
@@ -98,6 +99,15 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
   }, [mySections, sectionId, defaultersClassId]);
 
   const timetable = useTimetable();
+
+  const [corrections, setCorrections] = useState<AttendanceCorrection[]>([]);
+  const loadCorrections = useCallback(async () => {
+    const res = await fetch('/api/corrections');
+    if (res.ok) setCorrections((await res.json()).corrections ?? []);
+  }, []);
+  useEffect(() => {
+    loadCorrections();
+  }, [loadCorrections]);
 
   const loadSessions = useCallback(async () => {
     const res = await fetch('/api/sessions');
@@ -513,10 +523,14 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
               </div>
 
               {openSession.isLocked && (
-                <Notice tone="info" className="mx-5 mb-4">
-                  Submitted {openSession.submittedAt ? `on ${new Date(openSession.submittedAt).toLocaleString('en-IN')}` : 'earlier'}.
-                  Locked lectures can&apos;t be edited; corrections go through the HOD.
-                </Notice>
+                <CorrectionPanel
+                  session={openSession}
+                  corrections={corrections.filter((c) => c.sessionId === openSession.id)}
+                  notify={setNotice}
+                  onChanged={async () => {
+                    await Promise.all([loadCorrections(), loadSessions()]);
+                  }}
+                />
               )}
 
               <AttendanceRoster

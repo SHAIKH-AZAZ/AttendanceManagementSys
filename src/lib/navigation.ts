@@ -24,6 +24,7 @@ export const TABS: Record<UserRole, { id: string; label: string }[]> = {
     { id: 'hod-overview', label: 'Overview' },
     { id: 'hod-leaves', label: 'Leave approvals' },
     { id: 'hod-marks', label: 'Marks review' },
+    { id: 'hod-corrections', label: 'Corrections' },
     { id: 'hod-defaulters', label: 'Defaulters' },
     { id: 'hod-allocation', label: 'Allocation' },
     { id: 'hod-schedule', label: 'Schedule' },
