@@ -7,6 +7,7 @@ import { useMeta, type MetaSection } from '@/hooks/useMeta';
 import { MarksTab } from './MarksTab';
 import { AssignmentsTab } from './AssignmentsTab';
 import { ScheduleTab } from '@/components/schedule/ScheduleTab';
+import { NoticeBoard } from '@/components/notices/NoticeBoard';
 import { SlotSummary, useTimetable } from '@/components/schedule/TimetableGrid';
 import { AttendanceRoster } from './AttendanceRoster';
 import { CorrectionPanel } from './CorrectionPanel';

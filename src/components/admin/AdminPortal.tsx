@@ -8,6 +8,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { NoticesTab } from '@/components/notices/NoticesTab';
 import { useMeta } from '@/hooks/useMeta';
 import type { PortalProps } from '@/lib/navigation';
 import type { SystemAuditLog, User, UserRole } from '@/types';
