@@ -1,16 +1,19 @@
 import { NextResponse } from 'next/server';
 import { dbService } from '@/lib/db-service';
 import { requireUser } from '@/lib/auth';
+import { readableSection } from '@/lib/services/class-access';
 
 export async function GET(request: Request) {
   const auth = await requireUser('FACULTY', 'HOD', 'ADMIN_STAFF');
   if (auth instanceof NextResponse) return auth;
   try {
     const { searchParams } = new URL(request.url);
-    const courseId = searchParams.get('courseId') || 'course-ds';
-    const sectionId = searchParams.get('sectionId') || 'sec-ds-a';
+    const sectionId = searchParams.get('sectionId');
+    if (!sectionId) return NextResponse.json({ error: 'sectionId is required.' }, { status: 400 });
+    const section = await readableSection(auth, sectionId);
+    if (!section) return NextResponse.json({ error: 'Class not found.' }, { status: 404 });
 
-    const stats = await dbService.getComplianceStats(courseId, sectionId);
+    const stats = await dbService.getComplianceStats(section.courseId, sectionId);
     const defaulters = stats.filter((s) => s.isDefaulter);
 
     return NextResponse.json({
