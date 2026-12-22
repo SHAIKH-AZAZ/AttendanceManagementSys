@@ -11,9 +11,8 @@ runs users, the academic calendar and fees.
 | --- | --- |
 | **Student** | Attendance overview and lecture history, published marks, assignments (submit files or text), exam schedule and holidays, leave requests with proof, fees paid online with printable receipts |
 | **Faculty** | Take attendance (drafts, then submit and lock), sessions, marks entry, assignments and grading, schedule, defaulter list |
-
-| **HOD** | Leave approvals, marks review (approve or return), defaulters and in-app attendance warnings, allocating teachers to classes, schedule, examination-board reports |
-| **Admin staff** | Users, academic structure (subjects, classes, divisions), exams and calendar, fees and payments, bulk student import, reports, audit log |
+| **HOD** | Leave approvals, marks review (approve or return), defaulters and in-app attendance warnings, allocating teachers to classes, schedule, department notices, examination-board reports |
+| **Admin staff** | Users, academic structure (subjects, classes, divisions), exams and calendar, fees and payments, bulk student import, notices, reports, audit log |
 
 Every change that affects other people is written to the audit log. Students only ever see their own records.
 
@@ -59,8 +58,7 @@ Open http://localhost:3000. An empty database is filled with demo data on first 
 | `bun run lint` | oxlint |
 | `bun run db:reset --yes` | **Drops** the database in `MONGODB_URI` and reloads the demo data. Refuses to run in production. |
 | `bash scripts/auth-check.sh [url]` | Smoke test: sign-in and role access |
-
-| `bash scripts/feature-check.sh [url]` | Smoke test: files, notifications, allocation, import (needs a fresh database) |
+| `bash scripts/feature-check.sh [url]` | Smoke test: files, notices, notifications, allocation, import (needs a fresh database) |
 | `bash scripts/reports-check.sh [url]` | Smoke test: attendance warnings (needs a fresh database) |
 | `bash scripts/fees-check.sh [url]` | Smoke test: fees, payment access rules and the payment return route |
 

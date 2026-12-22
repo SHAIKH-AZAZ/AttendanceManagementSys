@@ -350,6 +350,12 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
           <TimetableAdminTab meta={meta} notify={setNotice} />
         </CurrentOnly>
       )}
+      {/* Notices target current divisions, so not from a past semester's view. */}
+      {activeTab === 'admin-notices' && meta && (
+        <CurrentOnly what="Notices">
+          <NoticesTab meta={meta} notify={setNotice} />
+        </CurrentOnly>
+      )}
       {activeTab === 'admin-schedule' && meta && <ScheduleAdminTab meta={meta} notify={setNotice} />}
       {activeTab === 'admin-fees' && meta && <FeesAdminTab meta={meta} notify={setNotice} />}
 
