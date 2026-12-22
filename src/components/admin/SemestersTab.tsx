@@ -5,9 +5,10 @@ import TextField from '@mui/material/TextField';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
+import Collapse from '@mui/material/Collapse';
 import type { Section, Trimester } from '@/types';
 import { Badge, Button, Card, CardHeader, DateInput, EmptyState, Modal, Notice, type NoticeTone, PageHeader, formatDate } from '@/components/ui';
-import { CalendarPlus, CalendarRange, ChevronDown, ChevronRight, GraduationCap, Trash2 } from 'lucide-react';
+import { CalendarPlus, CalendarRange, ChevronRight, GraduationCap, Trash2 } from 'lucide-react';
 
 const STATUS = { ACTIVE: ['good', 'Current'], UPCOMING: ['info', 'Next'], COMPLETED: ['neutral', 'Finished'] } as const;
 
@@ -62,7 +63,7 @@ export function SemestersTab({ notify, onChanged }: { notify: (n: { tone: Notice
       />
 
       {next && (
-        <Notice tone="info" className="mb-5">
+        <Notice tone="info" className="mb-5 animate-enter">
           Next: add {next.name}&apos;s classes under Academic structure (choose &ldquo;{next.name}&rdquo; as the semester), then start it here.
           Students are enrolled in those classes when you roll over.
         </Notice>
@@ -76,8 +77,8 @@ export function SemestersTab({ notify, onChanged }: { notify: (n: { tone: Notice
           <EmptyState icon={CalendarRange} title="No semesters" />
         ) : (
           <ul className="divide-y divide-slate-100 border-t border-slate-200">
-            {terms.map((t) => (
-              <li key={t.id} className="px-5 py-3 flex flex-wrap items-center gap-3">
+            {terms.map((t, i) => (
+              <li key={t.id} className="animate-enter px-5 py-3 flex flex-wrap items-center gap-3 transition-colors hover:bg-slate-50" style={{ '--i': i } as React.CSSProperties}>
                 <Badge tone={STATUS[t.status][0]}>{STATUS[t.status][1]}</Badge>
                 <span className="flex-1 min-w-[12rem]">
                   <span className="font-semibold text-slate-800">{t.name}</span>
@@ -245,7 +246,7 @@ function RolloverDialog({ onClose, onDone }: { onClose: () => void; onDone: (tex
       footer={
         p && (
           <>
-            <span className="mr-auto text-sm text-slate-600">
+            <span className="mr-auto text-sm text-slate-600 tabular-nums">
               {totals.promoted} promoted · {totals.held} held back · {totals.graduating} graduating
             </span>
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -259,7 +260,7 @@ function RolloverDialog({ onClose, onDone }: { onClose: () => void; onDone: (tex
       ) : !p ? (
         <p className="text-sm text-slate-500">Checking the current semester…</p>
       ) : (
-        <div className="space-y-4 pt-1">
+        <div className="space-y-4 pt-1 animate-enter">
           {p.openDrafts > 0 && <Notice tone="error">{p.openDrafts} lecture(s) are still drafts. Teachers must submit them first.</Notice>}
           {p.unfinishedMarks > 0 && <Notice tone="error">{p.unfinishedMarks} set(s) of marks are not published yet. Teachers must submit them and the HOD approve them first.</Notice>}
           {p.pendingLeaves > 0 && <Notice tone="error">{p.pendingLeaves} leave request(s) covering {p.from.name} are still pending. The HOD must decide them first.</Notice>}
@@ -284,7 +285,7 @@ function RolloverDialog({ onClose, onDone }: { onClose: () => void; onDone: (tex
                         aria-expanded={expanded}
                         onClick={() => setOpenDiv(expanded ? null : d.from)}
                       >
-                        {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />} {d.from}
+                        <ChevronRight size={16} className={`transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`} /> {d.from}
                       </button>
                       <span className="text-slate-400" aria-hidden>→</span>
                       <TextField
@@ -300,12 +301,12 @@ function RolloverDialog({ onClose, onDone }: { onClose: () => void; onDone: (tex
                         {!target.trim() ? 'graduating, no new classes' : classes.length ? `${classes.length} class(es) in ${p.to.name}` : <span className="text-rose-600 font-semibold">no classes for {target} yet</span>}
                       </span>
                     </div>
-                    {noLab.length > 0 && (
+                    <Collapse in={noLab.length > 0}>
                       <p className="mt-1 ml-[7.75rem] text-xs text-amber-700">
                         No {target} lab for batch {noLab.join(', ')} yet: those students will get no lab.
                       </p>
-                    )}
-                    {expanded && (
+                    </Collapse>
+                    <Collapse in={expanded} unmountOnExit>
                       <ul className="mt-2 grid sm:grid-cols-2 gap-x-4">
                         {d.students.map((s) => (
                           <li key={s.studentId}>
@@ -321,7 +322,7 @@ function RolloverDialog({ onClose, onDone }: { onClose: () => void; onDone: (tex
                           </li>
                         ))}
                       </ul>
-                    )}
+                    </Collapse>
                   </li>
                 );
               })}
