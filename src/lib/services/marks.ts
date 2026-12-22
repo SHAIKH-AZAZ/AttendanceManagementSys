@@ -5,6 +5,7 @@ import { connectToDatabase } from '../mongodb';
 import { dbService } from '../db-service';
 import { notify } from './notifications';
 import { MARKS_NEED_HOD_APPROVAL } from '../rules';
+import { isTermClosed, TERM_CLOSED, visibleTermIds } from './terms';
 
 /*
  * Marks for exams, tests and vivas. Flow:
@@ -41,6 +42,11 @@ export function stats(a: Pick<Assessment, 'entries' | 'maxMarks'>) {
   };
 }
 
+/** Writes to a finished semester's class are refused. */
+async function assertOpen(section: Section) {
+  if (await isTermClosed(section.trimesterId)) throw new MarksError(TERM_CLOSED, 409);
+}
+
 async function sectionOrThrow(sectionId: string): Promise<Section> {
   const s = await SectionModel.findById(sectionId).lean();
   if (!s) throw new MarksError('Class not found.', 404);
@@ -70,11 +76,13 @@ export async function getAssessment(user: User, id: string) {
 export async function listAssessments(user: User, filter: { sectionId?: string; status?: string }) {
   await connectToDatabase();
   const q: Record<string, unknown> = {};
-  if (filter.sectionId) q.sectionId = filter.sectionId;
   if (filter.status) q.status = filter.status;
   if (user.role === 'HOD') q.departmentId = user.departmentId;
+  // Current semester only.
+  const termSections = (await SectionModel.find({ trimesterId: { $in: await visibleTermIds(user) } }, { _id: 1 }).lean()).map((s) => s._id);
+  q.sectionId = filter.sectionId ? (termSections.includes(filter.sectionId) ? filter.sectionId : '__none__') : { $in: termSections };
   if (user.role === 'FACULTY') {
-    const mine = await SectionModel.find({ facultyId: user.id }, { _id: 1 }).lean();
+    const mine = await SectionModel.find({ facultyId: user.id, _id: { $in: termSections } }, { _id: 1 }).lean();
     q.sectionId = filter.sectionId
       ? mine.some((s) => s._id === filter.sectionId)
         ? filter.sectionId
@@ -95,6 +103,7 @@ export async function createAssessment(
   await connectToDatabase();
   const section = await sectionOrThrow(data.sectionId);
   if (section.facultyId !== user.id) throw new MarksError('You do not teach this class.', 403);
+  await assertOpen(section);
   if (!section.enrolledStudents.length) throw new MarksError('This class has no students yet.');
 
   const a: Assessment = {
@@ -152,6 +161,7 @@ export async function saveAssessment(
 ) {
   const { assessment: a, section } = await getAssessment(user, id);
   if (section.facultyId !== user.id) throw new MarksError('Only the class teacher can edit these marks.', 403);
+  await assertOpen(section);
   if (a.status !== 'DRAFT') throw new MarksError('These marks are already submitted and can no longer be edited.', 409);
 
   const maxMarks = body.maxMarks ?? a.maxMarks;
@@ -182,6 +192,7 @@ async function subjectLabel(a: Assessment) {
 export async function submitAssessment(user: User, id: string) {
   const { assessment: a, section } = await getAssessment(user, id);
   if (section.facultyId !== user.id) throw new MarksError('Only the class teacher can submit these marks.', 403);
+  await assertOpen(section);
   if (a.status !== 'DRAFT') throw new MarksError('Already submitted.', 409);
   const missing = a.entries.filter((e) => !e.absent && e.marks === null).length;
   if (missing) throw new MarksError(`Enter marks or mark absent for all students (${missing} left).`);
@@ -216,6 +227,7 @@ export async function submitAssessment(user: User, id: string) {
 export async function reviewAssessment(user: User, id: string, decision: 'APPROVE' | 'RETURN', comment?: string) {
   const { assessment: a, section } = await getAssessment(user, id);
   if (user.role !== 'HOD' || a.departmentId !== user.departmentId) throw new MarksError('Only the department HOD can review these marks.', 403);
+  await assertOpen(section);
   if (a.status !== 'SUBMITTED') throw new MarksError('These marks are not waiting for review.', 409);
   if (decision === 'RETURN' && !comment?.trim()) throw new MarksError('Say what needs to change.');
 
@@ -248,6 +260,7 @@ export async function reviewAssessment(user: User, id: string, decision: 'APPROV
 export async function deleteAssessment(user: User, id: string) {
   const { assessment: a, section } = await getAssessment(user, id);
   if (section.facultyId !== user.id) throw new MarksError('Only the class teacher can delete this.', 403);
+  await assertOpen(section);
   if (a.status !== 'DRAFT') throw new MarksError('Only drafts can be deleted.', 409);
   await AssessmentModel.deleteOne({ _id: id, status: 'DRAFT' });
 }
@@ -255,7 +268,8 @@ export async function deleteAssessment(user: User, id: string) {
 /** A student's published marks, grouped by subject, with class statistics but no other student's marks. */
 export async function studentMarks(studentId: string) {
   await connectToDatabase();
-  const docs = await AssessmentModel.find({ status: 'PUBLISHED', 'entries.studentId': studentId }).sort({ date: -1 }).lean();
+  const termSections = (await SectionModel.find({ trimesterId: { $in: await visibleTermIds({ role: 'STUDENT' }) } }, { _id: 1 }).lean()).map((s) => s._id);
+  const docs = await AssessmentModel.find({ status: 'PUBLISHED', 'entries.studentId': studentId, sectionId: { $in: termSections } }).sort({ date: -1 }).lean();
   const courses = new Map((await CourseModel.find().lean()).map((c) => [c._id, c]));
   const subjects = new Map<string, { courseId: string; code: string; title: string; items: unknown[]; scored: number; max: number }>();
 

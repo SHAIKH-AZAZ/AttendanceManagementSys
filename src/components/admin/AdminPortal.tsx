@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import { UserManagementTab } from './UserManagementTab';
 import { AddClassDialog, AddSubjectDialog } from './StructureDialogs';
+import { SemestersTab } from './SemestersTab';
 import { ScheduleAdminTab } from './ScheduleAdminTab';
 import { TimetableAdminTab } from './TimetableAdminTab';
 import { FeesAdminTab } from './FeesAdminTab';
@@ -237,11 +238,13 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
       {activeTab === 'admin-users' && <UserManagementTab />}
 
       {/* ------------------------------------------------- Academic structure */}
+      {activeTab === 'admin-semesters' && <SemestersTab notify={setNotice} onChanged={reload} />}
+
       {activeTab === 'admin-structure' && (
         <>
           <PageHeader
             title="Academic structure"
-            description="Campuses, departments, subjects and the classes taught this semester."
+            description="Campuses, departments, subjects and the classes taught this semester (and the next one, while you prepare it)."
             actions={
               meta && (
                 <>
@@ -316,7 +319,9 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
                                         <span className="text-slate-800">{c.title}</span>
                                         <span className="block text-xs text-slate-500 mt-0.5">
                                           {secs.length
-                                            ? secs.map((s) => `${s.name} — ${s.facultyName}, ${s.studentCount} students`).join(' · ')
+                                            ? secs
+                                                .map((s) => `${s.name} — ${s.facultyName}, ${s.studentCount} students${meta.trimesters.find((t) => t.id === s.trimesterId)?.status === 'UPCOMING' ? ' (next semester)' : ''}`)
+                                                .join(' · ')
                                             : 'No classes scheduled'}
                                         </span>
                                       </li>
@@ -508,7 +513,12 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
                           <span className="font-mono text-xs text-slate-500 mr-2">{course(s.courseId)?.code}</span>
                           <span className="font-semibold text-slate-800">{course(s.courseId)?.title}</span>
                         </TableCell>
-                        <TableCell className="text-slate-600">{s.name}</TableCell>
+                        <TableCell className="text-slate-600">
+                          {s.name}
+                          {meta.trimesters.find((t) => t.id === s.trimesterId)?.status === 'UPCOMING' && (
+                            <Badge tone="info" className="ml-2">Next semester</Badge>
+                          )}
+                        </TableCell>
                         <TableCell className="text-slate-600">{s.facultyName}</TableCell>
                         <TableCell className="text-slate-600">{s.studentCount}</TableCell>
                         <TableCell align="right">

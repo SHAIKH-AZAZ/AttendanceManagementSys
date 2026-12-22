@@ -407,12 +407,12 @@ export function Modal({
   icon?: React.ElementType;
   children?: React.ReactNode;
   footer?: React.ReactNode;
-  size?: 'md' | 'lg';
+  size?: 'md' | 'lg' | 'xl';
 }) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth={size === 'md' ? 'xs' : 'sm'} fullScreen={phone && size === 'lg'}>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth={size === 'md' ? 'xs' : size === 'lg' ? 'sm' : 'md'} fullScreen={phone && size !== 'md'}>
       <DialogTitle component="div" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, pr: 6 }}>
         {Icon && (
           <Box

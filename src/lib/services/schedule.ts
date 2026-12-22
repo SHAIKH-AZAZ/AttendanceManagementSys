@@ -4,6 +4,7 @@ import { CalendarEventModel, CourseModel, ExamSlotModel, SectionModel } from '@/
 import { connectToDatabase } from '../mongodb';
 import { dbService } from '../db-service';
 import { notify } from './notifications';
+import { activeTermId } from './terms';
 
 /*
  * Exam timetable and academic calendar. Admin publishes; everyone sees what
@@ -36,7 +37,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Divisions a student belongs to, from the classes they are enrolled in. */
 async function studentDivisions(userId: string) {
-  const secs = await SectionModel.find({ 'enrolledStudents.studentId': userId }, { divisions: 1, courseId: 1 }).lean();
+  const secs = await SectionModel.find({ 'enrolledStudents.studentId': userId, trimesterId: await activeTermId() }, { divisions: 1, courseId: 1 }).lean();
   return { divisions: [...new Set(secs.flatMap((s) => s.divisions ?? []))], courseIds: [...new Set(secs.map((s) => s.courseId))] };
 }
 
@@ -52,7 +53,7 @@ export async function getSchedule(user: User, from?: string) {
     examFilter = { ...examFilter, courseId: { $in: courseIds }, divisions: { $in: divisions } };
     audience = ['ALL', 'STUDENTS'];
   } else if (user.role === 'FACULTY') {
-    const courseIds = (await SectionModel.find({ facultyId: user.id }, { courseId: 1 }).lean()).map((s) => s.courseId);
+    const courseIds = (await SectionModel.find({ facultyId: user.id, trimesterId: await activeTermId() }, { courseId: 1 }).lean()).map((s) => s.courseId);
     examFilter = { ...examFilter, courseId: { $in: courseIds } };
     audience = ['ALL', 'STAFF'];
   } else if (user.role === 'HOD') {
@@ -130,7 +131,7 @@ export async function addExam(
     details: `${course.code} ${EXAM_TYPES[exam.examType]} for ${divisions.join(', ')} on ${exam.date} ${exam.start}–${exam.end}${room ? `, room ${room}` : ''}`,
   });
   // Students of those divisions taking this subject.
-  const secs = await SectionModel.find({ courseId: course._id, divisions: { $in: divisions } }, { enrolledStudents: 1, facultyId: 1 }).lean();
+  const secs = await SectionModel.find({ courseId: course._id, divisions: { $in: divisions }, trimesterId: await activeTermId() }, { enrolledStudents: 1, facultyId: 1 }).lean();
   await notify(
     secs.flatMap((s) => s.enrolledStudents.map((e) => e.studentId)),
     { title: 'Exam scheduled', body: `${course.code} ${EXAM_TYPES[exam.examType]} · ${exam.date} ${exam.start}${room ? ` · room ${room}` : ''}`, tab: 'student-schedule' }

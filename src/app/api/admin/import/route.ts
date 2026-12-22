@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbService } from '@/lib/db-service';
 import { requireUser } from '@/lib/auth';
+import { isTermClosed, TERM_CLOSED } from '@/lib/services/terms';
 
 export async function POST(request: Request) {
   const auth = await requireUser('ADMIN_STAFF');
@@ -20,6 +21,9 @@ export async function POST(request: Request) {
     const targetSection = sections.find((s) => s.id === sectionId);
     if (!targetSection) {
       return NextResponse.json({ error: 'Section not found' }, { status: 404 });
+    }
+    if (await isTermClosed(targetSection.trimesterId)) {
+      return NextResponse.json({ error: TERM_CLOSED }, { status: 409 });
     }
 
     const existingEnrollments = new Set(

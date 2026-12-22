@@ -5,6 +5,7 @@ import { connectToDatabase } from '../mongodb';
 import { dbService } from '../db-service';
 import { PERIODS_PER_DAY, TEACHING_DAYS, periodLabel, todayIST, weekdayOf } from '../rules';
 import { holidayOn, ScheduleError } from './schedule';
+import { isTermClosed, TERM_CLOSED, visibleTermIds } from './terms';
 
 /*
  * Weekly timetable. Admin enters slots per class; everyone sees the slots of the
@@ -25,7 +26,8 @@ async function visibleSections(user: User): Promise<Section[]> {
     : user.role === 'FACULTY' ? { facultyId: user.id }
     : user.role === 'HOD' ? { departmentId: user.departmentId }
     : {};
-  return (await SectionModel.find(filter, { enrolledStudents: 0 }).lean()).map((s) => out<Section>(s));
+  const terms = await visibleTermIds(user);
+  return (await SectionModel.find({ ...filter, trimesterId: { $in: terms } }, { enrolledStudents: 0 }).lean()).map((s) => out<Section>(s));
 }
 
 /** Slots joined with their class, subject and teacher. Slots of deleted classes are dropped. */
@@ -88,13 +90,15 @@ export async function addSlot(user: User, b: { sectionId: string; day: number; p
   const room = (b.room ?? '').trim().slice(0, 20);
   const slot = { day: b.day, period: b.period, periods };
   const me = out<Section>(section);
+  if (await isTermClosed(me.trimesterId)) throw new ScheduleError(TERM_CLOSED, 409);
 
   // Clashes with slots that overlap on the same day: same class, same teacher, same students, or same room.
   const sameDay = (await TimetableSlotModel.find({ day: b.day }).lean()).map((s) => out<TimetableSlot>(s)).filter((s) => overlaps(s, slot));
   if (sameDay.length) {
-    const sections = (await SectionModel.find({ _id: { $in: sameDay.map((s) => s.sectionId) } }, { enrolledStudents: 0 }).lean()).map((s) => out<Section>(s));
+    // Only classes of the same semester can clash (last term's slots don't block this term's).
+    const sections = (await SectionModel.find({ _id: { $in: sameDay.map((s) => s.sectionId) }, trimesterId: me.trimesterId }, { enrolledStudents: 0 }).lean()).map((s) => out<Section>(s));
     const sectionOf = new Map(sections.map((s) => [s.id, s]));
-    const others = await withClassInfo(sameDay, sections);
+    const others = await withClassInfo(sameDay.filter((s) => sectionOf.has(s.sectionId)), sections);
     const at = (o: TimetableEntry) => `${o.courseCode} (${o.sectionName}) at ${periodLabel(o)}`;
     for (const o of others) {
       if (o.sectionId === me.id) throw new ScheduleError(`This class is already timetabled at ${periodLabel(o)} that day.`, 409);
@@ -121,6 +125,10 @@ export async function addSlot(user: User, b: { sectionId: string; day: number; p
 
 export async function removeSlot(user: User, id: string) {
   await connectToDatabase();
+  const slot = await TimetableSlotModel.findById(id, { sectionId: 1 }).lean();
+  if (!slot) throw new ScheduleError('Timetable slot not found.', 404);
+  const section = await SectionModel.findById(slot.sectionId, { trimesterId: 1 }).lean();
+  if (await isTermClosed(section?.trimesterId)) throw new ScheduleError(TERM_CLOSED, 409);
   const s = await TimetableSlotModel.findByIdAndDelete(id).lean();
   if (!s) throw new ScheduleError('Timetable slot not found.', 404);
   await dbService.addSystemAudit({

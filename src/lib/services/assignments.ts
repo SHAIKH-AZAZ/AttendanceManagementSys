@@ -5,6 +5,7 @@ import { connectToDatabase } from '../mongodb';
 import { dbService } from '../db-service';
 import { notify } from './notifications';
 import { deleteFile, getFileMeta } from './files';
+import { isTermClosed, TERM_CLOSED, visibleTermIds } from './terms';
 
 /*
  * Assignments: a teacher publishes one for a class; enrolled students submit
@@ -29,6 +30,11 @@ async function sectionOf(id: string): Promise<Section> {
   const s = await SectionModel.findById(id).lean();
   if (!s) throw new AssignmentError('Class not found.', 404);
   return out<Section>(s);
+}
+
+/** Writes to a finished semester's class are refused. */
+async function assertOpen(section: Section) {
+  if (await isTermClosed(section.trimesterId)) throw new AssignmentError(TERM_CLOSED, 409);
 }
 
 const isEnrolled = (section: Section, userId: string) => section.enrolledStudents.some((s) => s.studentId === userId);
@@ -68,6 +74,7 @@ export async function createAssignment(
 ) {
   await connectToDatabase();
   const section = await sectionOf(body.sectionId);
+  await assertOpen(section);
   if (section.facultyId !== user.id) throw new AssignmentError('You do not teach this class.', 403);
   const due = new Date(body.dueAt);
   if (Number.isNaN(due.getTime())) throw new AssignmentError('Enter a valid due date and time.');
@@ -109,16 +116,17 @@ export async function createAssignment(
 /** Assignments the user may see, with submission counts (staff) or their own submission (students). */
 export async function listAssignments(user: User, sectionId?: string) {
   await connectToDatabase();
+  const terms = await visibleTermIds(user); // current semester only
   let sectionIds: string[];
   if (user.role === 'STUDENT') {
-    const mine = await SectionModel.find({ 'enrolledStudents.studentId': user.id }, { _id: 1 }).lean();
+    const mine = await SectionModel.find({ 'enrolledStudents.studentId': user.id, trimesterId: { $in: terms } }, { _id: 1 }).lean();
     sectionIds = mine.map((s) => s._id);
   } else if (user.role === 'FACULTY') {
-    sectionIds = (await SectionModel.find({ facultyId: user.id }, { _id: 1 }).lean()).map((s) => s._id);
+    sectionIds = (await SectionModel.find({ facultyId: user.id, trimesterId: { $in: terms } }, { _id: 1 }).lean()).map((s) => s._id);
   } else if (user.role === 'HOD') {
-    sectionIds = (await SectionModel.find({ departmentId: user.departmentId }, { _id: 1 }).lean()).map((s) => s._id);
+    sectionIds = (await SectionModel.find({ departmentId: user.departmentId, trimesterId: { $in: terms } }, { _id: 1 }).lean()).map((s) => s._id);
   } else {
-    sectionIds = (await SectionModel.find({}, { _id: 1 }).lean()).map((s) => s._id);
+    sectionIds = (await SectionModel.find({ trimesterId: { $in: terms } }, { _id: 1 }).lean()).map((s) => s._id);
   }
   if (sectionId) sectionIds = sectionIds.filter((s) => s === sectionId);
 
@@ -184,6 +192,7 @@ export async function updateAssignment(user: User, id: string, body: { dueAt?: s
   const a = await AssignmentModel.findById(id).lean();
   if (!a) throw new AssignmentError('Assignment not found.', 404);
   const section = await sectionOf(a.sectionId);
+  await assertOpen(section);
   if (section.facultyId !== user.id) throw new AssignmentError('Only the class teacher can change this.', 403);
   const set: Record<string, unknown> = {};
   if (body.dueAt !== undefined) {
@@ -201,6 +210,7 @@ export async function deleteAssignment(user: User, id: string) {
   const a = await AssignmentModel.findById(id).lean();
   if (!a) throw new AssignmentError('Assignment not found.', 404);
   const section = await sectionOf(a.sectionId);
+  await assertOpen(section);
   if (section.facultyId !== user.id) throw new AssignmentError('Only the class teacher can delete this.', 403);
   if (await SubmissionModel.exists({ assignmentId: id })) {
     throw new AssignmentError('Students have already submitted; it can no longer be deleted.', 409);
@@ -216,6 +226,7 @@ export async function submitWork(user: User, id: string, body: { text?: string; 
   if (!doc) throw new AssignmentError('Assignment not found.', 404);
   const a = out<Assignment>(doc);
   const section = await sectionOf(a.sectionId);
+  await assertOpen(section);
   if (user.role !== 'STUDENT' || !isEnrolled(section, user.id)) throw new AssignmentError('Assignment not found.', 404);
 
   const text = typeof body.text === 'string' ? body.text.trim().slice(0, 10000) : '';
@@ -253,6 +264,7 @@ export async function gradeSubmission(user: User, assignmentId: string, studentI
   if (!doc) throw new AssignmentError('Assignment not found.', 404);
   const a = out<Assignment>(doc);
   const section = await sectionOf(a.sectionId);
+  await assertOpen(section);
   if (section.facultyId !== user.id) throw new AssignmentError('Only the class teacher can grade.', 403);
 
   let marks: number | null = null;
