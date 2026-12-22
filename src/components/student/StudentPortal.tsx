@@ -10,6 +10,7 @@ import { StudentFeesTab } from './FeesTab';
 import { LectureHistory, type HistoryFilter } from './LectureHistory';
 import { StudentOverview } from './StudentOverview';
 import { ScheduleTab } from '@/components/schedule/ScheduleTab';
+import { NoticeBoard } from '@/components/notices/NoticeBoard';
 import { TodayClasses } from '@/components/schedule/TimetableGrid';
 import type { PortalProps } from '@/lib/navigation';
 import type { AttendanceStatus, LeaveApplication, LeaveType } from '@/types';
@@ -163,6 +164,7 @@ export const StudentPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab }
             }
           />
 
+          <NoticeBoard />
           <TodayClasses onOpenTimetable={() => setActiveTab('student-schedule')} />
           <StudentOverview
             totalPeriods={data.totalPeriods}

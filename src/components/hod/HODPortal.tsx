@@ -13,6 +13,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { MarksReviewTab } from './MarksReviewTab';
 import { CorrectionsReviewTab } from './CorrectionsReviewTab';
+import { NoticeBoard } from '@/components/notices/NoticeBoard';
+import { NoticesTab } from '@/components/notices/NoticesTab';
 import { ScheduleTab } from '@/components/schedule/ScheduleTab';
 import { useMeta, type MetaSection } from '@/hooks/useMeta';
 import type { PortalProps } from '@/lib/navigation';
@@ -180,6 +182,7 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
       {activeTab === 'hod-overview' && (
         <>
           <PageHeader title={department?.name ?? 'Department'} description={`Head of department: ${user?.fullName}`} />
+          <NoticeBoard />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard label="Classes" value={deptSections.length} icon={BookOpen} />
             <StatCard
@@ -445,6 +448,7 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
 
       {activeTab === 'hod-marks' && <MarksReviewTab classLabel={classLabel} notify={setNotice} />}
       {activeTab === 'hod-corrections' && <CorrectionsReviewTab classLabel={classLabel} notify={setNotice} />}
+      {activeTab === 'hod-notices' && <NoticesTab meta={meta} departmentId={user?.departmentId} notify={setNotice} />}
       {activeTab === 'hod-schedule' && <ScheduleTab description="Your department's weekly timetable, exams, holidays and college events." />}
 
       {/* ----------------------------------------------------------- Allocation */}

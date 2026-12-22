@@ -212,4 +212,47 @@ CORR2=$(curl -s -b "$JAR/fac" "${CJ[@]}" -d "{\"changes\":[{\"studentId\":\"$SID
 expect "rejection with a comment"            200 "$(code -b "$JAR/hod" "${CJ[@]}" -d '{"status":"REJECTED","reviewComments":"Keep it"}' "$BASE/api/corrections/$CORR2/review")"
 expect "rejected request left the record"    "$TO" "$(curl -s -b "$JAR/fac" "$BASE/api/sessions/$LEC" | json "[r for r in d['session']['records'] if r['studentId']=='$SID'][0]['status']")"
 
+# --- Notices ---
+NJ=(-H 'Content-Type: application/json')
+UNTIL=$(TZ=Asia/Kolkata date -d '+7 days' +%F)
+note() { code -b "$JAR/$1" "${NJ[@]}" -d "$2" "$BASE/api/notices"; }
+post_note() { curl -s -b "$JAR/$1" "${NJ[@]}" -d "$2" "$BASE/api/notices" | json "d['notice']['id']"; }
+sees() { curl -s -b "$JAR/$1" "$BASE/api/notices" | json "any(n['id']=='$2' for n in d['notices'])"; }
+told() { curl -s -b "$JAR/$1" "$BASE/api/notifications" | json "any(n['title']=='Notice: $2' for n in d['items'])"; }
+# A head and a student of another department.
+for r in HOD STUDENT; do
+  code -b "$JAR/adm" "${NJ[@]}" -d "{\"email\":\"n.$r@univ.edu\",\"fullName\":\"Other $r\",\"role\":\"$r\",\"departmentId\":\"dept-other\",\"password\":\"temppass1\",\"enrollmentNumber\":\"OT-1\"}" "$BASE/api/admin/users" >/dev/null
+  login "n$r" "n.$r@univ.edu" temppass1 >/dev/null
+  code -b "$JAR/n$r" -c "$JAR/n$r" "${NJ[@]}" -d '{"currentPassword":"temppass1","newPassword":"changed456"}' "$BASE/api/auth/password" >/dev/null
+done
+OK='"body":"Room changed","showUntil":"'$UNTIL'"'
+for who in stu fac; do
+  expect "$who can't post a notice"          403 "$(note $who "{\"title\":\"x\",\"audience\":\"ALL\",$OK}")"
+  expect "$who can't open the managed list"  403 "$(code -b "$JAR/$who" "$BASE/api/notices?manage=1")"
+done
+expect "title required"                      400 "$(note hod "{\"title\":\" \",\"audience\":\"ALL\",$OK}")"
+expect "unknown audience refused"            400 "$(note hod "{\"title\":\"x\",\"audience\":\"toString\",$OK}")"
+expect "past last day refused"               400 "$(note hod '{"title":"x","audience":"ALL","body":"b","showUntil":"2020-01-01"}')"
+expect "unknown division refused"            400 "$(note hod "{\"title\":\"x\",\"audience\":\"STUDENTS\",\"division\":\"9ZZZ\",$OK}")"
+expect "division notice is for students"     400 "$(note hod "{\"title\":\"x\",\"audience\":\"ALL\",\"division\":\"5CEA\",$OK}")"
+expect "unknown department refused"          404 "$(note adm "{\"title\":\"x\",\"audience\":\"ALL\",\"departmentId\":\"nope\",$OK}")"
+DEPT=$(post_note hod "{\"title\":\"Dept\",\"audience\":\"ALL\",\"departmentId\":\"dept-other\",$OK}")
+expect "department notice: student, teacher" "True True" "$(sees stu "$DEPT") $(sees fac "$DEPT")"
+expect "they are notified, not the author"   "True True False" "$(told stu Dept) $(told fac Dept) $(told hod Dept)"
+expect "HOD can't post to another department" "False False" "$(sees nSTUDENT "$DEPT") $(told nSTUDENT Dept)"
+expect "other HOD doesn't manage it"         False "$(curl -s -b "$JAR/nHOD" "$BASE/api/notices?manage=1" | json "any(n['id']=='$DEPT' for n in d['notices'])")"
+expect "other HOD can't remove it"           404 "$(code -b "$JAR/nHOD" -X DELETE "$BASE/api/notices/$DEPT")"
+STAFF=$(post_note hod "{\"title\":\"Staff\",\"audience\":\"STAFF\",$OK}")
+expect "staff notice: teacher, not student"  "True False False" "$(sees fac "$STAFF") $(sees stu "$STAFF") $(told stu Staff)"
+# Devendra (stu) is in 5CEA; the student imported above (imp) is only in 5CEB.
+DIV=$(post_note hod "{\"title\":\"Div\",\"audience\":\"STUDENTS\",\"division\":\"5cea\",$OK}")
+expect "division notice: only its students"  "True True False False" "$(sees stu "$DIV") $(told stu Div) $(sees imp "$DIV") $(told imp Div)"
+ALL=$(post_note adm "{\"title\":\"College\",\"audience\":\"ALL\",$OK}")
+expect "college notice reaches everyone"     "True True True True" "$(sees stu "$ALL") $(sees hod "$ALL") $(sees nSTUDENT "$ALL") $(told nHOD College)"
+expect "HOD can't remove the office's"       404 "$(code -b "$JAR/hod" -X DELETE "$BASE/api/notices/$ALL")"
+expect "HOD removes their own"               200 "$(code -b "$JAR/hod" -X DELETE "$BASE/api/notices/$DEPT")"
+expect "it is gone"                          False "$(sees stu "$DEPT")"
+expect "admin removes any"                   200 "$(code -b "$JAR/adm" -X DELETE "$BASE/api/notices/$STAFF")"
+expect "audit log has both"                  True "$(curl -s -b "$JAR/adm" "$BASE/api/audit-logs" | json "{'NOTICE_POSTED','NOTICE_REMOVED'} <= {l['action'] for l in d['logs']}")"
+
 exit $fail

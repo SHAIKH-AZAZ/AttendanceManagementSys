@@ -8,6 +8,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { NoticesTab } from '@/components/notices/NoticesTab';
 import { useMeta } from '@/hooks/useMeta';
 import type { PortalProps } from '@/lib/navigation';
 import type { SystemAuditLog, User, UserRole } from '@/types';
@@ -343,6 +344,7 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
       )}
 
       {activeTab === 'admin-timetable' && meta && <TimetableAdminTab meta={meta} notify={setNotice} />}
+      {activeTab === 'admin-notices' && meta && <NoticesTab meta={meta} notify={setNotice} />}
       {activeTab === 'admin-schedule' && meta && <ScheduleAdminTab meta={meta} notify={setNotice} />}
       {activeTab === 'admin-fees' && meta && <FeesAdminTab meta={meta} notify={setNotice} />}
 

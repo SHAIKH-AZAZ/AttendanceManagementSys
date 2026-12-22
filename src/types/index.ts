@@ -392,6 +392,25 @@ export interface CalendarEvent {
   createdAt: string;
 }
 
+/** A notice on people's overviews. Without a department it is for the whole college. */
+export interface NoticeItem {
+  id: string;
+  title: string;
+  body: string;
+  audience: 'ALL' | 'STUDENTS' | 'STAFF';
+  departmentId: string | null;
+  /** Only the students of this division, e.g. "5CEA". */
+  division: string | null;
+  /** Last day it is shown (YYYY-MM-DD). */
+  showUntil: string;
+  createdBy: string;
+  createdByName: string;
+  createdAt: string;
+}
+
+/** A notice as listed for the HOD or admin staff who manage notices. */
+export type ListedNotice = NoticeItem & { canRemove: boolean };
+
 /** A fee the office publishes for a group of students. Amounts are in paise (₹1 = 100). */
 export interface Fee {
   id: string;
