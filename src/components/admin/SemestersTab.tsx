@@ -18,6 +18,7 @@ interface Preview {
   openDrafts: number;
   unfinishedMarks: number;
   pendingLeaves: number;
+  pendingCorrections: number;
   ungradedSubmissions: number;
   newClasses: (Omit<Section, 'enrolledStudents'> & { studentCount: number })[];
   divisions: { from: string; suggested: string; students: { studentId: string; enrollmentNumber: string; fullName: string; batches: string[]; ambiguous: boolean }[] }[];
@@ -202,7 +203,7 @@ function RolloverDialog({ onClose, onDone }: { onClose: () => void; onDone: (tex
   }, [p, held, mapping]);
 
   const classesFor = (division: string) => p?.newClasses.filter((c) => (c.divisions ?? []).includes(division.trim().toUpperCase())) ?? [];
-  const blocked = !!p && (p.openDrafts > 0 || p.unfinishedMarks > 0 || p.pendingLeaves > 0);
+  const blocked = !!p && (p.openDrafts > 0 || p.unfinishedMarks > 0 || p.pendingLeaves > 0 || p.pendingCorrections > 0);
   // Lab batches of a division with no lab of that batch under its new name: those students get no lab.
   const missingLabs = (d: Preview['divisions'][number], target: string) => {
     const t = target.trim().toUpperCase();
@@ -263,6 +264,7 @@ function RolloverDialog({ onClose, onDone }: { onClose: () => void; onDone: (tex
         <div className="space-y-4 pt-1 animate-enter">
           {p.openDrafts > 0 && <Notice tone="error">{p.openDrafts} lecture(s) are still drafts. Teachers must submit them first.</Notice>}
           {p.unfinishedMarks > 0 && <Notice tone="error">{p.unfinishedMarks} set(s) of marks are not published yet. Teachers must submit them and the HOD approve them first.</Notice>}
+          {p.pendingCorrections > 0 && <Notice tone="error">{p.pendingCorrections} attendance correction(s) are waiting for the HOD. They must be decided first.</Notice>}
           {p.pendingLeaves > 0 && <Notice tone="error">{p.pendingLeaves} leave request(s) covering {p.from.name} are still pending. The HOD must decide them first.</Notice>}
           {p.ungradedSubmissions > 0 && <Notice tone="warn">{p.ungradedSubmissions} assignment submission(s) are not graded. They stay ungraded once the semester is read-only.</Notice>}
           {p.newClasses.length === 0 && <Notice tone="warn">{p.to.name} has no classes yet. Add them under Academic structure, or every division must be left blank (graduating).</Notice>}

@@ -65,6 +65,14 @@ expect "rollover refused while a leave is pending" 409 "$(post adm "{\"mapping\"
 expect "HOD decides the pending leave"        200 "$(post hod '{"status":"APPROVED","reviewComments":"ok"}' /api/leaves/leave-1/review)"
 OLD_LOCKED=$(curl -s -b "$JAR/fac" "$BASE/api/sessions?isLocked=true" | json "d['sessions'][0]['id']")
 
+# A correction waiting for the HOD blocks rollover until it is decided.
+CORR_BODY=$(curl -s -b "$JAR/fac" "$BASE/api/sessions/$OLD_LOCKED" | json "json.dumps({'changes':[{'studentId':r['studentId'],'to':'ABSENT' if r['status']!='ABSENT' else 'PRESENT'} for r in d['session']['records'][:1]],'reason':'Roll call mix-up'})")
+CORR=$(curl -s -b "$JAR/fac" "${J[@]}" -d "$CORR_BODY" "$BASE/api/sessions/$OLD_LOCKED/corrections" | json "d.get('correction',{}).get('id','')")
+expect "teacher requests a correction"        yes "$( [ -n "$CORR" ] && echo yes || echo no)"
+expect "preview reports the pending correction" 1 "$(curl -s -b "$JAR/adm" "$BASE/api/admin/rollover" | json "d['pendingCorrections']")"
+expect "rollover refused while a correction is pending" 409 "$(post adm "{\"mapping\":$MAP}" /api/admin/rollover)"
+expect "HOD rejects the correction"           200 "$(post hod '{"status":"REJECTED","reviewComments":"Ask again next term"}' /api/corrections/$CORR/review)"
+
 expect "faculty can't roll over"              403 "$(post fac "{\"mapping\":$MAP}" /api/admin/rollover)"
 expect "every division needs a mapping"       400 "$(post adm '{"mapping":{"5CEA":"6CEA"}}' /api/admin/rollover)"
 expect "unplaced students refused (no 7CEA classes)" 409 "$(post adm '{"mapping":{"5CEA":"7CEA","5CEB":"6CEB"}}' /api/admin/rollover)"
@@ -94,6 +102,7 @@ expect "no class created in a finished semester" 409 "$(post adm '{"trimesterId"
 # The new semester works, and last term's timetable doesn't clash with it.
 expect "Monday P1 free again for the new class" 201 "$(post adm "{\"sectionId\":\"$N_A\",\"day\":1,\"period\":1,\"room\":\"A-101\"}" /api/admin/timetable)"
 expect "lecture in the new semester"          201 "$(post fac "{\"sectionId\":\"$N_A\",\"lectureDate\":\"$(TZ=Asia/Kolkata date +%F)\"}" /api/sessions)"
+expect "no correction requests on a finished semester" 409 "$(code -b "$JAR/fac" "${J[@]}" -d "$CORR_BODY" "$BASE/api/sessions/$OLD_LOCKED/corrections")"
 expect "second rollover needs a new semester" 409 "$(post adm "{\"mapping\":{\"6CEA\":\"7CEA\",\"6CEB\":\"7CEB\"}}" /api/admin/rollover)"
 
 exit $fail
