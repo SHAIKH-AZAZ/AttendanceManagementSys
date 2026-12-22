@@ -169,13 +169,17 @@ export const StudentPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab }
             attended={attended}
             presentCount={data.presentCount}
             absentCount={data.absentCount}
+            lateCount={data.lateCount}
+            excusedCount={data.excusedCount}
             percentage={data.overallPercentage}
             isCompliant={data.isCompliant}
             courses={data.courses}
             history={data.history}
             pendingLeaves={pending}
             onApply={openApply}
-            onViewMissed={() => { setHistoryFilter('MISSED'); setActiveTab('student-history'); }}
+            onViewMissed={() => { setHistoryCourse('ALL'); setHistoryFilter('MISSED'); setActiveTab('student-history'); }}
+            onViewHistory={() => { setHistoryCourse('ALL'); setHistoryFilter('ALL'); setActiveTab('student-history'); }}
+            onOpenCourse={(courseId) => { setHistoryCourse(courseId); setHistoryFilter('ALL'); setActiveTab('student-history'); }}
             onViewLeaves={() => setActiveTab('student-leaves')}
           />
         </>
