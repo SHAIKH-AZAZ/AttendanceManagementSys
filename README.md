@@ -14,6 +14,8 @@ runs users, the academic calendar and fees.
 | **HOD** | Leave approvals, marks review (approve or return), defaulters and in-app attendance warnings, allocating teachers to classes, schedule, examination-board reports |
 | **Admin staff** | Users, academic structure (subjects, classes, divisions), exams and calendar, fees and payments, bulk student import, reports, audit log |
 
+Attendance totals and marks can be downloaded per class as CSV by faculty, HOD and admin staff.
+
 Every change that affects other people is written to the audit log. Students only ever see their own records.
 
 ## Tech stack
@@ -59,7 +61,7 @@ Open http://localhost:3000. An empty database is filled with demo data on first 
 | `bun run db:reset --yes` | **Drops** the database in `MONGODB_URI` and reloads the demo data. Refuses to run in production. |
 | `bash scripts/auth-check.sh [url]` | Smoke test: sign-in and role access |
 | `bash scripts/feature-check.sh [url]` | Smoke test: files, notifications, allocation, import (needs a fresh database) |
-| `bash scripts/reports-check.sh [url]` | Smoke test: attendance warnings (needs a fresh database) |
+| `bash scripts/reports-check.sh [url]` | Smoke test: attendance warnings, CSV (needs a fresh database) |
 | `bash scripts/fees-check.sh [url]` | Smoke test: fees, payment access rules and the payment return route |
 
 ## Project layout

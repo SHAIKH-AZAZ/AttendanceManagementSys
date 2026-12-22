@@ -12,8 +12,9 @@ import type { MetaSection } from '@/hooks/useMeta';
 import type { Assessment, MarkEntry } from '@/types';
 import { ASSESSMENT_COMPONENTS, MARKS_NEED_HOD_APPROVAL, todayIST } from '@/lib/rules';
 import { Badge, Button, Card, DateInput, EmptyState, Modal, Notice, type NoticeTone, PageHeader, SelectField, formatDate } from '@/components/ui';
+import { exportMarks } from '@/lib/marks-export';
 import { ASSESSMENT_STATUS, MarksStats, MarksTable, liveStats } from '@/components/marks/MarksTable';
-import { ArrowLeft, ClipboardList, Plus, Save, Send, Trash2 } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Download, Plus, Save, Send, Trash2 } from 'lucide-react';
 
 type Stats = ReturnType<typeof liveStats>;
 type Row = Assessment & { stats: Stats };
@@ -243,6 +244,16 @@ export function MarksTab({
               minWidth={320}
               options={sections.map((s) => ({ value: s.id, label: classLabel(s.id) }))}
             />
+            <Button
+              icon={Download}
+              disabled={!rows.some((r) => r.status !== 'DRAFT')}
+              onClick={async () => {
+                const problem = await exportMarks(sectionId, classLabel(sectionId));
+                if (problem) notify({ tone: 'info', text: problem });
+              }}
+            >
+              Download CSV
+            </Button>
             <Button variant="primary" icon={Plus} onClick={() => {
               setForm({ title: '', component: ASSESSMENT_COMPONENTS[0], date: todayIST(), maxMarks: '30' });
               setError(null);
