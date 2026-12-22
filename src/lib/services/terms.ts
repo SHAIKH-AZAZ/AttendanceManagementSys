@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import type { ClientSession } from 'mongoose';
 import type { EnrolledStudent, Section, Trimester, User } from '@/types';
-import { AssessmentModel, AssignmentModel, LeaveApplicationModel, LectureSessionModel, SectionModel, SubmissionModel, TrimesterModel, UserModel } from '@/models';
+import { AssessmentModel, AssignmentModel, AttendanceCorrectionModel, LeaveApplicationModel, LectureSessionModel, SectionModel, SubmissionModel, TrimesterModel, UserModel } from '@/models';
 import { connectToDatabase } from '../mongodb';
 import { dbService } from '../db-service';
 import { notify } from './notifications';
@@ -184,12 +184,14 @@ async function rolloverContext() {
   const oldIds = fromSections.map((s) => s._id);
   const assignmentIds = (await AssignmentModel.find({ sectionId: { $in: oldIds } }, { _id: 1 }).lean()).map((a) => a._id);
   const markedIds = (await AssignmentModel.find({ _id: { $in: assignmentIds }, maxMarks: { $ne: null } }, { _id: 1 }).lean()).map((a) => a._id);
-  const [unfinishedMarks, ungraded, pendingLeaves] = await Promise.all([
+  const [unfinishedMarks, ungraded, pendingLeaves, pendingCorrections] = await Promise.all([
     // Marks still in draft or waiting for the HOD would be stuck once the semester is read-only.
     AssessmentModel.countDocuments({ sectionId: { $in: oldIds }, status: { $ne: 'PUBLISHED' } }),
     SubmissionModel.countDocuments({ assignmentId: { $in: markedIds }, gradedAt: { $exists: false } }),
     // Approving these later couldn't excuse absences in a read-only semester.
     LeaveApplicationModel.countDocuments({ status: 'PENDING', startDate: { $lte: from.endDate } }),
+    // Approving these later would rewrite a read-only semester.
+    AttendanceCorrectionModel.countDocuments({ status: 'PENDING', sectionId: { $in: oldIds } }),
   ]);
   return {
     from: out<Trimester>(from),
@@ -200,13 +202,14 @@ async function rolloverContext() {
     unfinishedMarks,
     ungraded,
     pendingLeaves,
+    pendingCorrections,
   };
 }
 
 /** What rollover would do, with the suggested division mapping. Changes nothing. */
 export async function rolloverPreview() {
   await connectToDatabase();
-  const { from, to, fromSections, toSections, drafts, unfinishedMarks, ungraded, pendingLeaves } = await rolloverContext();
+  const { from, to, fromSections, toSections, drafts, unfinishedMarks, ungraded, pendingLeaves, pendingCorrections } = await rolloverContext();
   const students = placements(fromSections);
   const divisions = [...new Set(fromSections.flatMap((s) => s.divisions ?? []))].sort();
   const mapping = Object.fromEntries(divisions.map((d) => [d, bumpDivision(d)]));
@@ -217,6 +220,7 @@ export async function rolloverPreview() {
     openDrafts: drafts,
     unfinishedMarks,
     pendingLeaves,
+    pendingCorrections,
     // Warning only: these submissions stay ungraded for good.
     ungradedSubmissions: ungraded,
     newClasses: toSections.map(({ enrolledStudents, ...s }) => ({ ...s, studentCount: enrolledStudents.length })),
@@ -243,8 +247,9 @@ export async function rollover(user: User, b: { mapping?: unknown; heldBack?: un
 
   let result: { promoted: number; heldBack: number; graduated: number; enrolments: number; from: Trimester; to: Trimester; unplaced: string[] } | undefined;
   await conn.connection.transaction(async (tx: ClientSession) => {
-    const { from, to, fromSections, toSections, drafts, unfinishedMarks, pendingLeaves } = await rolloverContext();
+    const { from, to, fromSections, toSections, drafts, unfinishedMarks, pendingLeaves, pendingCorrections } = await rolloverContext();
     if (drafts) throw new TermError(`${drafts} lecture(s) of ${from.name} are still drafts. Teachers must submit them before rollover.`, 409);
+    if (pendingCorrections) throw new TermError(`${pendingCorrections} attendance correction(s) in ${from.name} are waiting for the HOD. They must be decided before rollover.`, 409);
     if (pendingLeaves) throw new TermError(`${pendingLeaves} leave request(s) covering ${from.name} are still pending. The HOD must decide them before rollover.`, 409);
     if (unfinishedMarks) throw new TermError(`${unfinishedMarks} set(s) of marks in ${from.name} are not published yet. Teachers must submit them and the HOD approve them before rollover.`, 409);
     const oldDivisions = [...new Set(fromSections.flatMap((s) => s.divisions ?? []))];

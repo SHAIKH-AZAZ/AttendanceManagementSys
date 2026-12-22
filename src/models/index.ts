@@ -1,6 +1,7 @@
 import mongoose, { Schema, type Model } from 'mongoose';
 import type {
   CalendarEvent,
+  NoticeItem,
   ExamSlot,
   TimetableSlot,
   AppNotification,
@@ -379,6 +380,23 @@ const CalendarEventSchema = new Schema(
 );
 CalendarEventSchema.index({ date: 1 });
 
+const NoticeSchema = new Schema(
+  {
+    _id: str,
+    title: str,
+    body: str,
+    audience: { type: String, enum: ['ALL', 'STUDENTS', 'STAFF'], required: true },
+    departmentId: { type: String, default: null },
+    division: { type: String, default: null },
+    showUntil: str,
+    createdBy: str,
+    createdByName: str,
+    createdAt: str,
+  },
+  opts
+);
+NoticeSchema.index({ departmentId: 1, showUntil: 1 });
+
 const FeeSchema = new Schema(
   {
     _id: str,
@@ -489,5 +507,6 @@ export const SubmissionModel = model<Doc<Submission>>('Submission', SubmissionSc
 export const ExamSlotModel = model<Doc<ExamSlot>>('ExamSlot', ExamSlotSchema);
 export const CalendarEventModel = model<Doc<CalendarEvent>>('CalendarEvent', CalendarEventSchema);
 export const TimetableSlotModel = model<Doc<TimetableSlot>>('TimetableSlot', TimetableSlotSchema);
+export const NoticeModel = model<Doc<NoticeItem>>('Notice', NoticeSchema);
 export const FeeModel = model<Doc<Fee>>('Fee', FeeSchema);
 export const FeePaymentModel = model<Doc<FeePayment>>('FeePaymentAttempt', FeePaymentSchema);

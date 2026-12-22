@@ -146,7 +146,7 @@ TimetableSlot { semesterId, day, period, periods, classId, subjectId, facultyId,
 | Submission monitoring | HOD | Lectures not submitted within N days, per teacher; marks not entered | 4–5 h |
 | Detention list | HOD → exam cell | Students under 75% at term end, finalised by HOD, exported for the exam section | 4–6 h |
 | Semester rollover | Admin | Close a semester, promote students, archive records read-only | 8–10 h |
-| Department notices | HOD, admin | Short announcements to a department, division or role, shown on overviews | 5–7 h |
+| Department notices (**built**) | HOD, admin | Short announcements to a department, division or role, shown on overviews | 5–7 h |
 | Parent access | Parent | Read-only view of their child's attendance, marks and leave; linked by admin | 8–10 h |
 | Email notifications | System | Send the in-app notifications by email too (needs an email service) | 4–6 h |
 | GEC branding | All | College name, GTU affiliation and real department/division names on reports and screens | 2–3 h |

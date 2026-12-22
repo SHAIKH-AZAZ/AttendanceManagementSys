@@ -7,6 +7,7 @@ import { useMeta, type MetaSection } from '@/hooks/useMeta';
 import { MarksTab } from './MarksTab';
 import { AssignmentsTab } from './AssignmentsTab';
 import { ScheduleTab } from '@/components/schedule/ScheduleTab';
+import { NoticeBoard } from '@/components/notices/NoticeBoard';
 import { SlotSummary, useTimetable } from '@/components/schedule/TimetableGrid';
 import { AttendanceRoster } from './AttendanceRoster';
 import { CorrectionPanel } from './CorrectionPanel';
@@ -347,6 +348,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
             title={`Hello, ${user?.fullName}`}
             description={readOnly ? `You taught ${mySections.length} ${mySections.length === 1 ? 'class' : 'classes'} this semester.` : `You teach ${mySections.length} ${mySections.length === 1 ? 'class' : 'classes'} this term. Pick a class to take today's attendance.`}
           />
+          <NoticeBoard />
           {!readOnly && <TodayCard
             timetable={timetable.data}
             sessionsFor={sessionsFor}

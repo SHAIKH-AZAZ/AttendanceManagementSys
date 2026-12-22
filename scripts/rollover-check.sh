@@ -65,6 +65,14 @@ expect "rollover refused while a leave is pending" 409 "$(post adm "{\"mapping\"
 expect "HOD decides the pending leave"        200 "$(post hod '{"status":"APPROVED","reviewComments":"ok"}' /api/leaves/leave-1/review)"
 OLD_LOCKED=$(curl -s -b "$JAR/fac" "$BASE/api/sessions?isLocked=true" | json "d['sessions'][0]['id']")
 
+# A correction waiting for the HOD blocks rollover until it is decided.
+CORR_BODY=$(curl -s -b "$JAR/fac" "$BASE/api/sessions/$OLD_LOCKED" | json "json.dumps({'changes':[{'studentId':r['studentId'],'to':'ABSENT' if r['status']!='ABSENT' else 'PRESENT'} for r in d['session']['records'][:1]],'reason':'Roll call mix-up'})")
+CORR=$(curl -s -b "$JAR/fac" "${J[@]}" -d "$CORR_BODY" "$BASE/api/sessions/$OLD_LOCKED/corrections" | json "d.get('correction',{}).get('id','')")
+expect "teacher requests a correction"        yes "$( [ -n "$CORR" ] && echo yes || echo no)"
+expect "preview reports the pending correction" 1 "$(curl -s -b "$JAR/adm" "$BASE/api/admin/rollover" | json "d['pendingCorrections']")"
+expect "rollover refused while a correction is pending" 409 "$(post adm "{\"mapping\":$MAP}" /api/admin/rollover)"
+expect "HOD rejects the correction"           200 "$(post hod '{"status":"REJECTED","reviewComments":"Ask again next term"}' /api/corrections/$CORR/review)"
+
 expect "faculty can't roll over"              403 "$(post fac "{\"mapping\":$MAP}" /api/admin/rollover)"
 expect "every division needs a mapping"       400 "$(post adm '{"mapping":{"5CEA":"6CEA"}}' /api/admin/rollover)"
 expect "unplaced students refused (no 7CEA classes)" 409 "$(post adm '{"mapping":{"5CEA":"7CEA","5CEB":"6CEB"}}' /api/admin/rollover)"

@@ -11,6 +11,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FinalisedDetentionLists } from '@/components/reports/DetentionTab';
 import { downloadCsv } from '@/lib/csv';
 import { exportMarks } from '@/lib/marks-export';
+import { NoticesTab } from '@/components/notices/NoticesTab';
 import { useMeta } from '@/hooks/useMeta';
 import type { PortalProps } from '@/lib/navigation';
 import type { SystemAuditLog, User, UserRole } from '@/types';
@@ -350,6 +351,12 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
       {activeTab === 'admin-timetable' && meta && (
         <CurrentOnly what="The timetable">
           <TimetableAdminTab meta={meta} notify={setNotice} />
+        </CurrentOnly>
+      )}
+      {/* Notices target current divisions, so not from a past semester's view. */}
+      {activeTab === 'admin-notices' && meta && (
+        <CurrentOnly what="Notices">
+          <NoticesTab meta={meta} notify={setNotice} />
         </CurrentOnly>
       )}
       {activeTab === 'admin-schedule' && meta && <ScheduleAdminTab meta={meta} notify={setNotice} />}
