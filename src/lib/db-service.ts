@@ -281,9 +281,12 @@ export const dbService = {
     sectionId?: string;
     facultyId?: string;
     isLocked?: boolean;
+    /** Only lectures of these semesters (callers pass the user's visible terms). */
+    trimesterIds?: string[];
   }): Promise<LectureSession[]> {
     await db();
     const q: Record<string, unknown> = {};
+    if (filter?.trimesterIds) q.trimesterId = { $in: filter.trimesterIds };
     if (filter?.courseId) q.courseId = filter.courseId;
     if (filter?.sectionId) q.sectionId = filter.sectionId;
     if (filter?.facultyId) q.facultyId = filter.facultyId;
@@ -516,9 +519,12 @@ export const dbService = {
       if (status === 'APPROVED') {
         const target: AttendanceStatus =
           leave.leaveType === 'MEDICAL' ? 'MEDICAL_LEAVE' : leave.leaveType === 'ON_DUTY' ? 'ON_DUTY' : 'EXCUSED';
+        // A finished semester is read-only (rollover waits for leaves that reach into it).
+        const closedTerms = (await TrimesterModel.find({ status: 'COMPLETED' }, { _id: 1 }, { session: tx }).lean()).map((t) => t._id);
         const sessions = await LectureSessionModel.find(
           {
             lectureDate: { $gte: leave.startDate, $lte: leave.endDate },
+            trimesterId: { $nin: closedTerms },
             records: { $elemMatch: { studentId: leave.studentId, status: 'ABSENT' } },
           },
           null,
@@ -618,10 +624,11 @@ export const dbService = {
     return stats.sort((a, b) => a.percentage - b.percentage);
   },
 
-  async getStudentPersonalSummary(studentId: string) {
+  /** Attendance standing over the given semesters' lectures (all lectures when omitted). */
+  async getStudentPersonalSummary(studentId: string, trimesterIds?: string[]) {
     await db();
     const [sessions, courses, sections] = await Promise.all([
-      LectureSessionModel.find({ isLocked: true, 'records.studentId': studentId }).lean(),
+      LectureSessionModel.find({ isLocked: true, 'records.studentId': studentId, ...(trimesterIds && { trimesterId: { $in: trimesterIds } }) }).lean(),
       CourseModel.find().lean(),
       SectionModel.find({}, { kind: 1 }).lean(),
     ]);

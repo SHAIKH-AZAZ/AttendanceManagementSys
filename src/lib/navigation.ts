@@ -34,6 +34,7 @@ export const TABS: Record<UserRole, { id: string; label: string }[]> = {
     { id: 'admin-overview', label: 'Overview' },
     { id: 'admin-users', label: 'Users' },
     { id: 'admin-structure', label: 'Academic structure' },
+    { id: 'admin-semesters', label: 'Semesters' },
     { id: 'admin-timetable', label: 'Timetable' },
     { id: 'admin-schedule', label: 'Exams & calendar' },
     { id: 'admin-fees', label: 'Fees' },

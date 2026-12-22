@@ -1,20 +1,24 @@
 import { NextResponse } from 'next/server';
 import { dbService } from '@/lib/db-service';
 import { requireUser } from '@/lib/auth';
+import { visibleTermIds } from '@/lib/services/terms';
 
 /** Academic structure for any signed-in user. Rosters are reduced to a count. */
 export async function GET() {
   const auth = await requireUser();
   if (auth instanceof NextResponse) return auth;
 
-  const [campuses, departments, trimesters, courses, sections, users] = await Promise.all([
+  const [campuses, departments, trimesters, courses, allSections, users, termIds] = await Promise.all([
     dbService.getCampuses(),
     dbService.getDepartments(),
     dbService.getTrimesters(),
     dbService.getCourses(),
     dbService.getSections(),
     dbService.getUsers(),
+    visibleTermIds(auth),
   ]);
+  // Classes of the current semester (admin also sees the upcoming one's, to build it).
+  const sections = allSections.filter((s) => termIds.includes(s.trimesterId));
 
   return NextResponse.json({
     // Teachers who can be assigned to classes (names only; no contact details).

@@ -25,8 +25,11 @@ export async function POST(request: Request) {
     if (!divisions.length || divisions.length > 4 || divisions.some((d) => d.length > 12)) {
       return NextResponse.json({ error: 'Enter 1–4 divisions, e.g. 5CEA.' }, { status: 400 });
     }
-    const term = (await dbService.getTrimesters()).find((t) => t.status === 'ACTIVE');
+    // The current semester by default; the upcoming one when building its classes ahead of rollover.
+    const terms = await dbService.getTrimesters();
+    const term = b.trimesterId ? terms.find((t) => t.id === b.trimesterId) : terms.find((t) => t.status === 'ACTIVE');
     if (!term) return NextResponse.json({ error: 'There is no active semester.' }, { status: 400 });
+    if (term.status === 'COMPLETED') return NextResponse.json({ error: 'That semester is finished; its classes are read-only.' }, { status: 409 });
 
     const section = await createSection(
       {

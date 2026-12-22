@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbService } from '@/lib/db-service';
 import { requireUser } from '@/lib/auth';
+import { visibleTermIds } from '@/lib/services/terms';
 
 export async function GET(request: Request) {
   const auth = await requireUser('STUDENT', 'FACULTY', 'HOD', 'ADMIN_STAFF');
@@ -14,7 +15,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'studentId is required' }, { status: 400 });
     }
 
-    const summary = await dbService.getStudentPersonalSummary(studentId);
+    // The current semester only; percentages never mix semesters.
+    const summary = await dbService.getStudentPersonalSummary(studentId, await visibleTermIds({ role: 'STUDENT' }));
     const leaves = await dbService.getLeaves({ studentId });
 
     return NextResponse.json({

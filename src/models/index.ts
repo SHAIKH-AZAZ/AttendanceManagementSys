@@ -49,6 +49,8 @@ const TrimesterSchema = new Schema(
   { _id: str, academicSession: str, name: str, status: str, startDate: str, endDate: str },
   opts
 );
+// Exactly one semester runs at a time; rollover swaps it in one transaction.
+TrimesterSchema.index({ status: 1 }, { unique: true, partialFilterExpression: { status: 'ACTIVE' }, name: 'one_active_term' });
 
 const CourseSchema = new Schema(
   { _id: str, campusId: str, departmentId: str, code: str, title: str, credits: { type: Number, default: 0 } },

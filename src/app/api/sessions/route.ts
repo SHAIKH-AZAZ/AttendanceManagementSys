@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { dbService } from '@/lib/db-service';
 import { requireUser } from '@/lib/auth';
 import { holidayOn } from '@/lib/services/schedule';
+import { isTermClosed, TERM_CLOSED, visibleTermIds } from '@/lib/services/terms';
 import { ATTENDANCE_ENTRY_WINDOW_DAYS, daysBefore, todayIST } from '@/lib/rules';
 
 export async function GET(request: Request) {
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
       sectionId,
       facultyId,
       isLocked,
+      trimesterIds: await visibleTermIds(auth),
     });
 
     // HODs only see lectures from their own department.
@@ -59,6 +61,9 @@ export async function POST(request: Request) {
     }
     if (section.facultyId !== auth.id) {
       return NextResponse.json({ error: 'You do not teach this class.' }, { status: 403 });
+    }
+    if (await isTermClosed(section.trimesterId)) {
+      return NextResponse.json({ error: TERM_CLOSED }, { status: 409 });
     }
 
     // Periods this lecture covered (2-hour lab = 2). Default comes from the class.

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
+import { isTermClosed, TERM_CLOSED } from '@/lib/services/terms';
 import { dbService } from '@/lib/db-service';
 import { allocateFaculty } from '@/lib/services/structure';
 import { notify } from '@/lib/services/notifications';
@@ -13,6 +14,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const { facultyId } = await request.json();
     const section = (await dbService.getSections()).find((s) => s.id === id);
     if (!section) return NextResponse.json({ error: 'Class not found.' }, { status: 404 });
+    if (await isTermClosed(section.trimesterId)) return NextResponse.json({ error: TERM_CLOSED }, { status: 409 });
     if (auth.role === 'HOD' && section.departmentId !== auth.departmentId) {
       return NextResponse.json({ error: 'That class belongs to another department.' }, { status: 403 });
     }

@@ -77,6 +77,9 @@ export function AddClassDialog({ open, onClose, meta, onDone }: { open: boolean;
   const [periods, setPeriods] = useState('1');
   const [name, setName] = useState('');
   const [facultyId, setFacultyId] = useState('');
+  // Classes go into the current semester unless the next one is being prepared.
+  const openTerms = meta.trimesters.filter((t) => t.status !== 'COMPLETED').sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const [trimesterId, setTrimesterId] = useState(openTerms.find((t) => t.status === 'ACTIVE')?.id ?? openTerms[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,6 +94,7 @@ export function AddClassDialog({ open, onClose, meta, onDone }: { open: boolean;
     setError(null);
     try {
       await post('/api/admin/sections', {
+        trimesterId: trimesterId || undefined,
         courseId,
         kind,
         divisions: divList,
@@ -129,6 +133,17 @@ export function AddClassDialog({ open, onClose, meta, onDone }: { open: boolean;
       }
     >
       <form id="add-class" onSubmit={submit} className="grid sm:grid-cols-2 gap-4 pt-1">
+        {openTerms.length > 1 && (
+          <div className="sm:col-span-2">
+            <SelectField
+              id="class-term"
+              label="Semester"
+              value={trimesterId}
+              onChange={setTrimesterId}
+              options={openTerms.map((t) => ({ value: t.id, label: `${t.name}${t.status === 'ACTIVE' ? ' (current)' : ' (next)'}` }))}
+            />
+          </div>
+        )}
         <SelectField
           id="class-subject"
           label="Subject"
