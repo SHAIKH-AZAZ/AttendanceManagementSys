@@ -12,6 +12,7 @@ import type {
   Campus,
   Course,
   Department,
+  DetentionList,
   Fee,
   FeePayment,
   LeaveApplication,
@@ -428,6 +429,42 @@ FeePaymentSchema.index({ feeId: 1, studentId: 1 }, { unique: true, partialFilter
 FeePaymentSchema.index({ feeId: 1, studentId: 1, status: 1, createdAt: -1 });
 FeePaymentSchema.index({ receiptNumber: 1 }, { unique: true, partialFilterExpression: { receiptNumber: { $type: 'string' } } });
 
+const DetentionListSchema = new Schema(
+  {
+    _id: str,
+    departmentId: str,
+    courseId: str,
+    trimesterId: str,
+    courseCode: str,
+    courseTitle: str,
+    termName: { type: String, default: '' },
+    threshold: { type: Number, required: true },
+    enrolled: { type: Number, required: true },
+    students: {
+      type: [
+        new Schema(
+          {
+            studentId: str,
+            enrollmentNumber: str,
+            fullName: str,
+            attendedPeriods: { type: Number, required: true },
+            totalPeriods: { type: Number, required: true },
+            percentage: { type: Number, required: true },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+    finalisedBy: str,
+    finalisedByName: str,
+    finalisedAt: str,
+  },
+  opts
+);
+// One finalised list per subject and term in a department.
+DetentionListSchema.index({ departmentId: 1, courseId: 1, trimesterId: 1 }, { unique: true });
+
 function model<T>(name: string, schema: Schema): Model<T> {
   // Reuse compiled models across Next.js hot reloads.
   return (mongoose.models[name] as Model<T>) || (mongoose.model(name, schema) as unknown as Model<T>);
@@ -436,6 +473,7 @@ function model<T>(name: string, schema: Schema): Model<T> {
 export const CampusModel = model<Doc<Campus>>('Campus', CampusSchema);
 export const DepartmentModel = model<Doc<Department>>('Department', DepartmentSchema);
 export const TrimesterModel = model<Doc<Trimester>>('Trimester', TrimesterSchema);
+export const DetentionListModel = model<Doc<DetentionList>>('DetentionList', DetentionListSchema);
 export const CourseModel = model<Doc<Course>>('Course', CourseSchema);
 export const SectionModel = model<Doc<Section>>('Section', SectionSchema);
 export const UserModel = model<Doc<User>>('User', UserSchema);

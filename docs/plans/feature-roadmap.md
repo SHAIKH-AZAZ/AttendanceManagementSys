@@ -12,7 +12,7 @@ Status (2026-12-22): **phases 1–6 built**, phase 7 partly (see below); phase 8
 | 4 | **Assignments**: teacher publishes with due date, optional marks and attachments; students submit text/files and can resubmit until graded; late flagged or refused; teacher grades with feedback. |
 | 5 | **Exams & calendar**: admin schedules exams (clash checks by division and room) and holidays/events; everyone gets a Schedule tab for what applies to them; holidays block lectures. |
 | 6 | **Timetable**: weekly slots, today's classes, one-tap lecture start; HOD **Submissions** tab lists timetabled lectures nobody entered in the last 14 days, unsubmitted drafts and marks. |
-| 7 (partly) | Password change and admin reset; attendance correction (teacher requests, HOD approves); low-attendance warnings as in-app notifications; CSV of attendance totals and marks per class. Still open: detention list, password reset by email. |
+| 7 (partly) | Password change and admin reset; attendance correction (teacher requests, HOD approves); low-attendance warnings as in-app notifications; CSV of attendance totals and marks per class; **Detention list** per subject (theory and lab combined), finalised by the HOD as a fixed copy the admin office can download. Still open: password reset by email. |
 
 Checks: `scripts/reports-check.sh`, `scripts/auth-check.sh` (30) and `scripts/feature-check.sh` (68), run on a freshly reset database.
 
