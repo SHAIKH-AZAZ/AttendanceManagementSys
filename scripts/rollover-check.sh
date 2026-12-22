@@ -76,6 +76,25 @@ expect "HOD rejects the correction"           200 "$(post hod '{"status":"REJECT
 expect "faculty can't roll over"              403 "$(post fac "{\"mapping\":$MAP}" /api/admin/rollover)"
 expect "every division needs a mapping"       400 "$(post adm '{"mapping":{"5CEA":"6CEA"}}' /api/admin/rollover)"
 expect "unplaced students refused (no 7CEA classes)" 409 "$(post adm '{"mapping":{"5CEA":"7CEA","5CEB":"6CEB"}}' /api/admin/rollover)"
+# Published marks and an assignment in the old semester, to look back at later.
+TODAY=$(TZ=Asia/Kolkata date +%F); DUE=$(date -u -d '+7 days' +%Y-%m-%dT%H:%M:%S.000Z)
+AID=$(curl -s -b "$JAR/fac" "${J[@]}" -d '{"sectionId":"sec-ds-a","title":"Mid-sem 1","component":"Mid-semester exam","date":"'$TODAY'","maxMarks":30}' "$BASE/api/assessments" | json "d['assessment']['id']")
+ENTRIES=$(curl -s -b "$JAR/fac" "$BASE/api/assessments/$AID" | json "json.dumps({'entries':[{'studentId':e['studentId'],'marks':12,'absent':False} for e in d['assessment']['entries']]})")
+code -b "$JAR/fac" -X PUT "${J[@]}" -d "$ENTRIES" "$BASE/api/assessments/$AID" >/dev/null
+code -b "$JAR/fac" -X POST "$BASE/api/assessments/$AID/submit" >/dev/null
+code -b "$JAR/hod" "${J[@]}" -d '{"decision":"APPROVE"}' "$BASE/api/assessments/$AID/review" >/dev/null
+expect "old-semester marks published"         PUBLISHED "$(curl -s -b "$JAR/fac" "$BASE/api/assessments/$AID" | json "d['assessment']['status']")"
+ASG=$(curl -s -b "$JAR/fac" "${J[@]}" -d '{"sectionId":"sec-ds-a","title":"Linked list worksheet","dueAt":"'$DUE'"}' "$BASE/api/assignments" | json "d['assignment']['id']")
+expect "old-semester assignment published"    yes "$( [ -n "$ASG" ] && echo yes || echo no)"
+
+# Past-semester view: a copy of a cookie jar plus the view cookie.
+viewing() { cp "$JAR/$1" "$JAR/$1-v"; printf 'localhost\tFALSE\t/\tFALSE\t0\tamsys_view_term\t%s\n' "$2" >> "$JAR/$1-v"; echo "$JAR/$1-v"; }
+STU_TOTAL=$(curl -s -b "$JAR/stu" "$BASE/api/student/summary" | json "d['summary']['totalPeriods']")
+FAC_LECTURES=$(curl -s -b "$JAR/fac" "$BASE/api/sessions" | json "len(d['sessions'])")
+expect "seed gives the student and teacher records" True "$(python3 -c "print($STU_TOTAL > 0 and $FAC_LECTURES > 0)")"
+expect "an upcoming semester can't be viewed" None "$(curl -s -b "$(viewing stu "$TERM")" "$BASE/api/terms" | json "d['viewing']")"
+expect "the current semester isn't a 'past' view" None "$(curl -s -b "$(viewing stu tri-2026-t2)" "$BASE/api/terms" | json "d['viewing']")"
+
 R=$(curl -s -b "$JAR/adm" "${J[@]}" -d "{\"mapping\":$MAP,\"heldBack\":[\"$HELD\"]}" "$BASE/api/admin/rollover")
 expect "rollover runs"                        True "$(echo "$R" | json "d.get('promoted',0)>0 and d['heldBack']==1")"
 
@@ -102,7 +121,27 @@ expect "no class created in a finished semester" 409 "$(post adm '{"trimesterId"
 # The new semester works, and last term's timetable doesn't clash with it.
 expect "Monday P1 free again for the new class" 201 "$(post adm "{\"sectionId\":\"$N_A\",\"day\":1,\"period\":1,\"room\":\"A-101\"}" /api/admin/timetable)"
 expect "lecture in the new semester"          201 "$(post fac "{\"sectionId\":\"$N_A\",\"lectureDate\":\"$(TZ=Asia/Kolkata date +%F)\"}" /api/sessions)"
-expect "no correction requests on a finished semester" 409 "$(code -b "$JAR/fac" "${J[@]}" -d "$CORR_BODY" "$BASE/api/sessions/$OLD_LOCKED/corrections")"
+# --- Looking back at the finished semester ---
+expect "student can pick both semesters"      "ACTIVE COMPLETED" "$(curl -s -b "$JAR/stu" "$BASE/api/terms" | json "' '.join(t['status'] for t in d['terms'])")"
+OLD_STU=$(viewing stu tri-2026-t2); OLD_FAC=$(viewing fac tri-2026-t2); OLD_ADM=$(viewing adm tri-2026-t2)
+expect "view cookie honoured for a past semester" tri-2026-t2 "$(curl -s -b "$OLD_STU" "$BASE/api/terms" | json "d['viewing']")"
+expect "student sees last semester's attendance again" "$STU_TOTAL" "$(curl -s -b "$OLD_STU" "$BASE/api/student/summary" | json "d['summary']['totalPeriods']")"
+expect "teacher sees last semester's lectures again" "$FAC_LECTURES" "$(curl -s -b "$OLD_FAC" "$BASE/api/sessions" | json "len(d['sessions'])")"
+expect "teacher's class list is last semester's" "True False" "$(curl -s -b "$OLD_FAC" "$BASE/api/meta" | json "str(any(s['id']=='sec-ds-a' for s in d['sections']))+' '+str(any(s['id']=='$N_A' for s in d['sections']))")"
+expect "admin sees only last semester's classes" False "$(curl -s -b "$OLD_ADM" "$BASE/api/meta" | json "any(s['trimesterId']!='tri-2026-t2' for s in d['sections'])")"
+hasmark() { curl -s -b "$1" "$BASE/api/student/marks" | json "any(i['id']=='$AID' for s in d['subjects'] for i in s['items'])"; }
+hasasg() { curl -s -b "$1" "$BASE/api/assignments" | json "any(a['id']=='$ASG' for a in d['assignments'])"; }
+expect "student's old marks: past view only"  "False True" "$(hasmark "$JAR/stu") $(hasmark "$OLD_STU")"
+expect "student's old assignment: past view only" "False True" "$(hasasg "$JAR/stu") $(hasasg "$OLD_STU")"
+expect "no submitting to a finished semester" False "$(curl -s -b "$OLD_STU" "$BASE/api/assignments/$ASG" | json "d['canSubmit']")"
+expect "teacher opens an old class's marks by class" True "$(curl -s -b "$JAR/fac" "$BASE/api/assessments?sectionId=sec-ds-a" | json "any(a['id']=='$AID' for a in d['assessments'])")"
+OLD_HOD=$(viewing hod tri-2026-t2)
+expect "HOD's old marks: past view only"      "False True" "$(curl -s -b "$JAR/hod" "$BASE/api/assessments" | json "any(a['id']=='$AID' for a in d['assessments'])") $(curl -s -b "$OLD_HOD" "$BASE/api/assessments" | json "any(a['id']=='$AID' for a in d['assessments'])")"
+expect "official report names the old semester" "Semester 5 (odd term 2026-27)" "$(curl -s -b "$JAR/adm" "$BASE/api/reports/university?courseId=course-ds&sectionId=sec-ds-a" | json "d['institution']['term']")"
+expect "a made-up semester falls back to current" 0 "$(curl -s -b "$(viewing stu nope)" "$BASE/api/student/summary" | json "d['summary']['totalPeriods']")"
+expect "viewing doesn't reopen writes"        409 "$(code -b "$OLD_FAC" "${J[@]}" -d '{"sectionId":"sec-ds-a","lectureDate":"'"$(TZ=Asia/Kolkata date +%F)"'"}' "$BASE/api/sessions")"
+expect "signing in again clears the view"     yes "$(curl -s -D - -o /dev/null -b "$OLD_STU" "${J[@]}" -d '{"email":"devendra.joshi@univ.edu","password":"student123"}' "$BASE/api/auth/login" | grep -qi '^set-cookie: amsys_view_term=;' && echo yes || echo no)"
+
 expect "second rollover needs a new semester" 409 "$(post adm "{\"mapping\":{\"6CEA\":\"7CEA\",\"6CEB\":\"7CEB\"}}" /api/admin/rollover)"
 
 exit $fail

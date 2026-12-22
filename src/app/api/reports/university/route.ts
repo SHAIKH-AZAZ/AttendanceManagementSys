@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbService } from '@/lib/db-service';
 import { requireUser } from '@/lib/auth';
+import { readableSection } from '@/lib/services/class-access';
 
 export async function GET(request: Request) {
   const auth = await requireUser('FACULTY', 'HOD', 'ADMIN_STAFF');
@@ -13,9 +14,13 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'courseId and sectionId are required.' }, { status: 400 });
     }
 
-    const [courses, sections, campuses, departments, terms, stats] = await Promise.all([
+    const section = await readableSection(auth, sectionId);
+    if (!section || section.courseId !== courseId) {
+      return NextResponse.json({ error: 'Class not found.' }, { status: 404 });
+    }
+
+    const [courses, campuses, departments, terms, stats] = await Promise.all([
       dbService.getCourses(),
-      dbService.getSections(),
       dbService.getCampuses(),
       dbService.getDepartments(),
       dbService.getTrimesters(),
@@ -23,8 +28,7 @@ export async function GET(request: Request) {
     ]);
 
     const course = courses.find((c) => c.id === courseId);
-    const section = sections.find((s) => s.id === sectionId);
-    if (!course || !section) {
+    if (!course) {
       return NextResponse.json({ error: 'Class not found.' }, { status: 404 });
     }
     const campus = campuses.find((cp) => cp.id === course.campusId);

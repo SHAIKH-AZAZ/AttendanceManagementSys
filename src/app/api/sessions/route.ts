@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { dbService } from '@/lib/db-service';
 import { requireUser } from '@/lib/auth';
 import { holidayOn } from '@/lib/services/schedule';
-import { isTermClosed, TERM_CLOSED, visibleTermIds } from '@/lib/services/terms';
+import { isTermClosed, TERM_CLOSED, viewedTermIds } from '@/lib/services/terms';
 import { ATTENDANCE_ENTRY_WINDOW_DAYS, daysBefore, todayIST } from '@/lib/rules';
 
 export async function GET(request: Request) {
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       sectionId,
       facultyId,
       isLocked,
-      trimesterIds: await visibleTermIds(auth),
+      trimesterIds: await viewedTermIds(auth),
     });
 
     // HODs only see lectures from their own department.

@@ -15,7 +15,11 @@ export async function GET(
     if (!session) {
       return NextResponse.json({ error: 'Session not found' }, { status: 404 });
     }
-    if (auth.role === 'FACULTY' && session.facultyId !== auth.id) {
+    // Teachers: lectures they took. HODs: their own department's.
+    if (
+      (auth.role === 'FACULTY' && session.facultyId !== auth.id) ||
+      (auth.role === 'HOD' && session.departmentId !== auth.departmentId)
+    ) {
       return NextResponse.json({ error: 'Session not found' }, { status: 404 });
     }
 

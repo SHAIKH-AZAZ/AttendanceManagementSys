@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { cookies } from 'next/headers';
 import type { ClientSession } from 'mongoose';
 import type { EnrolledStudent, Section, Trimester, User } from '@/types';
 import { AssessmentModel, AssignmentModel, AttendanceCorrectionModel, LeaveApplicationModel, LectureSessionModel, SectionModel, SubmissionModel, TrimesterModel, UserModel } from '@/models';
@@ -47,6 +48,43 @@ export async function visibleTermIds(user: Pick<User, 'role'>): Promise<string[]
   await connectToDatabase();
   const statuses: Trimester['status'][] = user.role === 'ADMIN_STAFF' ? ['ACTIVE', 'UPCOMING'] : ['ACTIVE'];
   return (await TrimesterModel.find({ status: { $in: statuses } }, { _id: 1 }).lean()).map((t) => t._id);
+}
+
+/** Cookie naming the semester a user is looking at (a view preference; checked on every read). */
+export const VIEW_TERM_COOKIE = 'amsys_view_term';
+
+/**
+ * Semesters this user may look at: those they have records in (students: classes
+ * they were in; teachers: classes they taught; HOD: their department's), all for
+ * admin staff. Upcoming semesters only for admin staff. Newest first.
+ */
+export async function pickableTerms(user: Pick<User, 'id' | 'role' | 'departmentId'>): Promise<Trimester[]> {
+  await connectToDatabase();
+  const sectionFilter =
+    user.role === 'STUDENT' ? { 'enrolledStudents.studentId': user.id }
+    : user.role === 'FACULTY' ? { facultyId: user.id }
+    : user.role === 'HOD' ? { departmentId: user.departmentId }
+    : null;
+  const ids = sectionFilter ? await SectionModel.distinct('trimesterId', sectionFilter) : null;
+  const terms = await TrimesterModel.find({
+    ...(ids && { $or: [{ _id: { $in: ids } }, { status: 'ACTIVE' }] }),
+    ...(user.role !== 'ADMIN_STAFF' && { status: { $ne: 'UPCOMING' } }),
+  }).sort({ startDate: -1 }).lean();
+  return terms.map((t) => out<Trimester>(t));
+}
+
+/** The past semester the user chose to look at, if any and if they may see it. */
+export async function viewedPastTerm(user: Pick<User, 'id' | 'role' | 'departmentId'>): Promise<Trimester | null> {
+  const id = (await cookies()).get(VIEW_TERM_COOKIE)?.value;
+  if (!id) return null;
+  const t = (await pickableTerms(user)).find((x) => x.id === id);
+  return t && t.status === 'COMPLETED' ? t : null;
+}
+
+/** Semesters whose records lists and summaries show: the chosen past one, else the current default. */
+export async function viewedTermIds(user: Pick<User, 'id' | 'role' | 'departmentId'>): Promise<string[]> {
+  const past = await viewedPastTerm(user);
+  return past ? [past.id] : visibleTermIds(user);
 }
 
 /** True when the semester is finished, so its classes take no more writes. */

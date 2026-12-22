@@ -1,11 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import type { Assignment, FilePurpose, Section, Submission, User } from '@/types';
-import { AssignmentModel, CourseModel, SectionModel, SubmissionModel } from '@/models';
+import { AssignmentModel, CourseModel, SectionModel, SubmissionModel, TrimesterModel } from '@/models';
 import { connectToDatabase } from '../mongodb';
 import { dbService } from '../db-service';
 import { notify } from './notifications';
 import { deleteFile, getFileMeta } from './files';
-import { isTermClosed, TERM_CLOSED, visibleTermIds } from './terms';
+import { isTermClosed, TERM_CLOSED, viewedTermIds } from './terms';
 
 /*
  * Assignments: a teacher publishes one for a class; enrolled students submit
@@ -116,7 +116,8 @@ export async function createAssignment(
 /** Assignments the user may see, with submission counts (staff) or their own submission (students). */
 export async function listAssignments(user: User, sectionId?: string) {
   await connectToDatabase();
-  const terms = await visibleTermIds(user); // current semester only
+  // One class: its own semester. Otherwise the semester being viewed.
+  const terms = sectionId ? await TrimesterModel.distinct('_id') : await viewedTermIds(user);
   let sectionIds: string[];
   if (user.role === 'STUDENT') {
     const mine = await SectionModel.find({ 'enrolledStudents.studentId': user.id, trimesterId: { $in: terms } }, { _id: 1 }).lean();
@@ -170,7 +171,8 @@ export async function getAssignment(user: User, id: string) {
     const s = await SubmissionModel.findOne({ assignmentId: id, studentId: user.id }).lean();
     const submission = s ? out<Submission>(s) : null;
     const files = submission ? (await Promise.all(submission.files.map((f) => getFileMeta(f)))).filter(Boolean) : [];
-    return { assignment: a, attachments, submission, submissionFiles: files, canSubmit: !submission?.gradedAt && (a.allowLate || Date.now() <= Date.parse(a.dueAt)) };
+    const open = !(await isTermClosed(section.trimesterId));
+    return { assignment: a, attachments, submission, submissionFiles: files, canSubmit: open && !submission?.gradedAt && (a.allowLate || Date.now() <= Date.parse(a.dueAt)) };
   }
 
   const subs = (await SubmissionModel.find({ assignmentId: id }).lean()).map((s) => out<Submission>(s));

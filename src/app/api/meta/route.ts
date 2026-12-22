@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbService } from '@/lib/db-service';
 import { requireUser } from '@/lib/auth';
-import { visibleTermIds } from '@/lib/services/terms';
+import { viewedTermIds } from '@/lib/services/terms';
 
 /** Academic structure for any signed-in user. Rosters are reduced to a count. */
 export async function GET() {
@@ -15,7 +15,7 @@ export async function GET() {
     dbService.getCourses(),
     dbService.getSections(),
     dbService.getUsers(),
-    visibleTermIds(auth),
+    viewedTermIds(auth),
   ]);
   // Classes of the current semester (admin also sees the upcoming one's, to build it).
   const sections = allSections.filter((s) => termIds.includes(s.trimesterId));

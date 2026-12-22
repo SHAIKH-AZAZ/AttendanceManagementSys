@@ -1,6 +1,7 @@
 'use client';
 
 import Table from '@mui/material/Table';
+import { CurrentOnly, useViewTerm } from '@/components/layout/ViewTerm';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
@@ -13,6 +14,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { MarksReviewTab } from './MarksReviewTab';
 import { CorrectionsReviewTab } from './CorrectionsReviewTab';
+import { NoticeBoard } from '@/components/notices/NoticeBoard';
+import { NoticesTab } from '@/components/notices/NoticesTab';
 import { ScheduleTab } from '@/components/schedule/ScheduleTab';
 import { useMeta, type MetaSection } from '@/hooks/useMeta';
 import type { PortalProps } from '@/lib/navigation';
@@ -47,6 +50,7 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
   const [sessions, setSessions] = useState<LectureSession[]>([]);
   const [compliance, setCompliance] = useState<Record<string, StudentComplianceStats[]>>({});
   const { notice, setNotice } = useTabNotice(activeTab);
+  const { viewing } = useViewTerm(); // a finished semester: no warnings, no reallocation
 
   const [leaveFilter, setLeaveFilter] = useState<LeaveFilter>('PENDING');
   const [review, setReview] = useState<{ leave: LeaveApplication; decision: 'APPROVED' | 'REJECTED' } | null>(null);
@@ -148,17 +152,15 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        sectionId: classId,
         studentId: stu.studentId,
-        studentName: stu.fullName,
-        enrollmentNumber: stu.enrollmentNumber,
-        courseCode: stu.courseCode,
-        percentage: stu.percentage,
       }),
     });
+    const data = await res.json();
     setNotice(
       res.ok
-        ? { tone: 'success', text: `Warning recorded for ${stu.fullName} in the audit log. Email delivery isn't connected yet.` }
-        : { tone: 'error', text: 'Could not record the warning.' }
+        ? { tone: 'success', text: `Warning sent to ${stu.fullName} as an in-app notification.` }
+        : { tone: 'error', text: data.error || 'Could not send the warning.' }
     );
   };
 
@@ -180,6 +182,7 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
       {activeTab === 'hod-overview' && (
         <>
           <PageHeader title={department?.name ?? 'Department'} description={`Head of department: ${user?.fullName}`} />
+          <NoticeBoard />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard label="Classes" value={deptSections.length} icon={BookOpen} />
             <StatCard
@@ -425,7 +428,7 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
                             </TableCell>
                             <TableCell className="text-slate-600">{s.isDefaulter ? `${s.neededFor75} periods in a row` : 'On track'}</TableCell>
                             <TableCell align="right">
-                              {s.isDefaulter && (
+                              {s.isDefaulter && !viewing && (
                                 <Button size="sm" icon={Mail} onClick={() => sendWarning(s)}>
                                   Send warning
                                 </Button>
@@ -445,11 +448,12 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
 
       {activeTab === 'hod-marks' && <MarksReviewTab classLabel={classLabel} notify={setNotice} />}
       {activeTab === 'hod-corrections' && <CorrectionsReviewTab classLabel={classLabel} notify={setNotice} />}
+      {activeTab === 'hod-notices' && <NoticesTab meta={meta} departmentId={user?.departmentId} notify={setNotice} />}
       {activeTab === 'hod-schedule' && <ScheduleTab description="Your department's weekly timetable, exams, holidays and college events." />}
 
       {/* ----------------------------------------------------------- Allocation */}
       {activeTab === 'hod-allocation' && (
-        <>
+        <CurrentOnly what="Subject allocation">        <>
           <PageHeader
             title="Subject allocation"
             description="Who teaches each class in your department. Changing it moves future lectures to the new teacher; past lectures keep their original teacher."
@@ -524,6 +528,7 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
             )}
           </Card>
         </>
+      </CurrentOnly>
       )}
 
       {/* -------------------------------------------------------------- Reports */}

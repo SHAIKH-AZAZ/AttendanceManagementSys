@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useBlockTermSwitch, useViewTerm } from '@/components/layout/ViewTerm';
 import { useAuth } from '@/context/AuthContext';
 import { useMeta, type MetaSection } from '@/hooks/useMeta';
 import { MarksTab } from './MarksTab';
 import { AssignmentsTab } from './AssignmentsTab';
 import { ScheduleTab } from '@/components/schedule/ScheduleTab';
+import { NoticeBoard } from '@/components/notices/NoticeBoard';
 import { SlotSummary, useTimetable } from '@/components/schedule/TimetableGrid';
 import { AttendanceRoster } from './AttendanceRoster';
 import { CorrectionPanel } from './CorrectionPanel';
@@ -63,6 +65,8 @@ const pct = (s: LectureSession) =>
 export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOpenUniversityReport }) => {
   const { user } = useAuth();
   const { meta, course, section, classLabel } = useMeta();
+  // A finished semester is read-only: no starting lectures from its classes.
+  const readOnly = !!useViewTerm().viewing;
 
   const [sessions, setSessions] = useState<LectureSession[]>([]);
   const [compliance, setCompliance] = useState<Record<string, StudentComplianceStats[]>>({});
@@ -73,6 +77,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
   const [openSessionId, setOpenSessionId] = useState<string | null>(null);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [dirty, setDirty] = useState(false);
+  useBlockTermSwitch('attendance', dirty);
   const [busy, setBusy] = useState(false);
   const [confirmLock, setConfirmLock] = useState(false);
   const [pendingNav, setPendingNav] = useState<(() => void) | null>(null);
@@ -341,16 +346,16 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
         <>
           <PageHeader
             title={`Hello, ${user?.fullName}`}
-            description={`You teach ${mySections.length} ${mySections.length === 1 ? 'class' : 'classes'} this term. Pick a class to take today's attendance.`}
+            description={readOnly ? `You taught ${mySections.length} ${mySections.length === 1 ? 'class' : 'classes'} this semester.` : `You teach ${mySections.length} ${mySections.length === 1 ? 'class' : 'classes'} this term. Pick a class to take today's attendance.`}
           />
-          <TodayCard
+          {!readOnly && <TodayCard
             timetable={timetable.data}
             sessionsFor={sessionsFor}
             busy={busy}
             onStart={startFromSlot}
             onContinue={goTakeAttendance}
             onOpenTimetable={() => setActiveTab('faculty-schedule')}
-          />
+          />}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard label="Classes" value={mySections.length} icon={BookOpen} />
             <StatCard label="Lectures locked" value={locked.length} icon={Lock} />
@@ -406,9 +411,11 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
                     {last ? `Last lecture ${formatDate(last.lectureDate)}` : 'No lectures yet'}
                   </p>
                   <div className="mt-4 pt-4 border-t border-slate-200 flex gap-2 mt-auto">
-                    <Button variant="primary" icon={ClipboardCheck} className="flex-1" onClick={() => goTakeAttendance(s.id)}>
-                      {draft ? 'Continue draft' : 'Take attendance'}
-                    </Button>
+                    {!readOnly && (
+                      <Button variant="primary" icon={ClipboardCheck} className="flex-1" onClick={() => goTakeAttendance(s.id)}>
+                        {draft ? 'Continue draft' : 'Take attendance'}
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       onClick={() => {
@@ -440,7 +447,13 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
           {!openSession || openSession.sectionId !== sectionId ? (
             /* Start-lecture step */
             <Card className="max-w-xl">
-              {currentSection && currentSection.studentCount === 0 ? (
+              {readOnly ? (
+                <EmptyState
+                  icon={Lock}
+                  title="This semester is finished"
+                  description="No new lectures can be taken for its classes. Its lectures are under Sessions."
+                />
+              ) : currentSection && currentSection.studentCount === 0 ? (
                 <EmptyState
                   icon={Users}
                   title="No students in this class"
@@ -515,7 +528,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
                     {formatDate(openSession.lectureDate)} · {classLabel(openSession.sectionId)}
                   </p>
                 </div>
-                {openSession.isLocked && (
+                {openSession.isLocked && !readOnly && (
                   <Button variant="secondary" icon={draftFor(sectionId) ? ArrowLeft : CalendarPlus} onClick={() => goTakeAttendance(sectionId)}>
                     {draftFor(sectionId) ? 'Open draft' : 'Start next lecture'}
                   </Button>
@@ -615,7 +628,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
                     icon={FileClock}
                     title="No lectures here yet"
                     description="Lectures you start from Take attendance will be listed here."
-                    action={<Button variant="primary" icon={CalendarPlus} onClick={() => goTakeAttendance(sessionsClass === 'ALL' ? mySections[0].id : sessionsClass)}>Take attendance</Button>}
+                    action={readOnly ? undefined : <Button variant="primary" icon={CalendarPlus} onClick={() => goTakeAttendance(sessionsClass === 'ALL' ? mySections[0].id : sessionsClass)}>Take attendance</Button>}
                   />
                 );
               return (

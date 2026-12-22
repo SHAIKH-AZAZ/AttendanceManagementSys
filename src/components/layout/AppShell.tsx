@@ -35,6 +35,7 @@ import {
   KeyRound,
   ListChecks,
   LogOut,
+  Megaphone,
   Menu as MenuIcon,
   Network,
   NotebookPen,
@@ -45,6 +46,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
+import { TermPicker, ViewTermScope } from './ViewTerm';
 import type { User, UserRole } from '@/types';
 import { TABS } from '@/lib/navigation';
 import { TOKENS } from '@/theme';
@@ -79,6 +81,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   'student-fees': Wallet,
   'hod-overview': LayoutDashboard,
   'hod-leaves': ListChecks,
+  'hod-notices': Megaphone,
   'hod-marks': NotebookPen,
   'hod-corrections': FilePen,
   'hod-defaulters': TriangleAlert,
@@ -91,6 +94,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   'admin-semesters': CalendarRange,
   'admin-timetable': CalendarClock,
   'admin-schedule': CalendarDays,
+  'admin-notices': Megaphone,
   'admin-fees': Wallet,
   'admin-import': FileUp,
   'admin-reports': BarChart3,
@@ -194,6 +198,7 @@ export function AppShell({ currentUser, onLogout, activeTab, setActiveTab, child
           </Box>
 
           <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <TermPicker />
             <NotificationBell onOpenTab={setActiveTab} />
             <AccountMenu currentUser={currentUser} onLogout={onLogout} />
           </Box>
@@ -237,7 +242,9 @@ export function AppShell({ currentUser, onLogout, activeTab, setActiveTab, child
         </Drawer>
 
         <Box component="main" sx={{ flex: 1, minWidth: 0 }}>
-          <Box sx={{ maxWidth: 1280, mx: 'auto', px: { xs: 2, sm: 3, lg: 4 }, py: { xs: 3, sm: 4 } }}>{children}</Box>
+          <Box sx={{ maxWidth: 1280, mx: 'auto', px: { xs: 2, sm: 3, lg: 4 }, py: { xs: 3, sm: 4 } }}>
+            <ViewTermScope>{children}</ViewTermScope>
+          </Box>
         </Box>
       </Box>
     </Box>

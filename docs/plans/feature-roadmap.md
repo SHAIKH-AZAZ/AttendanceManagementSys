@@ -1,6 +1,6 @@
 # Plan: marks, assignments and the remaining features
 
-Status (2026-11-15): **phases 1–5 built**; phases 6–8 not started. Companion to `mui-and-backend-separation.md`.
+Status (2026-12-22): **phases 1–6 built**, phase 7 partly (see below); phase 8 started (semester rollover). Companion to `mui-and-backend-separation.md`.
 
 ## What was built (phases 1–5)
 
@@ -11,8 +11,10 @@ Status (2026-11-15): **phases 1–5 built**; phases 6–8 not started. Companion
 | 3 | **Marks**: teacher creates an assessment, enters marks (AB for absent), submits; HOD approves or returns with a comment; students see their own published marks with class average and highest. `MARKS_NEED_HOD_APPROVAL` in `src/lib/rules.ts`. |
 | 4 | **Assignments**: teacher publishes with due date, optional marks and attachments; students submit text/files and can resubmit until graded; late flagged or refused; teacher grades with feedback. |
 | 5 | **Exams & calendar**: admin schedules exams (clash checks by division and room) and holidays/events; everyone gets a Schedule tab for what applies to them; holidays block lectures. |
+| 6 | **Timetable**: weekly slots, today's classes, one-tap lecture start. Still open: list of scheduled lectures not submitted (HOD). |
+| 7 (partly) | Password change and admin reset; attendance correction (teacher requests, HOD approves); low-attendance warnings as in-app notifications. Still open: CSV export, detention list, password reset by email. |
 
-Checks: `scripts/auth-check.sh` (30) and `scripts/feature-check.sh` (68), run on a freshly reset database.
+Checks: `scripts/reports-check.sh`, `scripts/auth-check.sh` (30) and `scripts/feature-check.sh` (68), run on a freshly reset database.
 
 Decisions taken as defaults (change in `src/lib/rules.ts` or ask): HOD approval of marks on; free assessment types instead of a GTU scheme; theory and lab attendance combined per subject; 7-day entry window.
 
@@ -144,7 +146,7 @@ TimetableSlot { semesterId, day, period, periods, classId, subjectId, facultyId,
 | Submission monitoring | HOD | Lectures not submitted within N days, per teacher; marks not entered | 4–5 h |
 | Detention list | HOD → exam cell | Students under 75% at term end, finalised by HOD, exported for the exam section | 4–6 h |
 | Semester rollover | Admin | Close a semester, promote students, archive records read-only | 8–10 h |
-| Department notices | HOD, admin | Short announcements to a department, division or role, shown on overviews | 5–7 h |
+| Department notices (**built**) | HOD, admin | Short announcements to a department, division or role, shown on overviews | 5–7 h |
 | Parent access | Parent | Read-only view of their child's attendance, marks and leave; linked by admin | 8–10 h |
 | Email notifications | System | Send the in-app notifications by email too (needs an email service) | 4–6 h |
 | GEC branding | All | College name, GTU affiliation and real department/division names on reports and screens | 2–3 h |
