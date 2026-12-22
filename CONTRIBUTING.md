@@ -50,7 +50,7 @@ With `bun dev` running, also run the smoke tests that cover your change:
 bash scripts/auth-check.sh     # sign-in and role access (always run this one)
 bash scripts/fees-check.sh     # fees and payments
 bash scripts/feature-check.sh  # files, notifications, allocation, import; needs a freshly reset DB
-bash scripts/reports-check.sh  # warnings; needs a freshly reset DB
+bash scripts/reports-check.sh  # warnings, CSV; needs a freshly reset DB
 ```
 
 If you change behaviour these scripts check, update the script in the same pull request. If you add a new rule (who may do what, or what input is refused), add a check for it.

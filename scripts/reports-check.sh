@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks attendance warnings.
+# Checks attendance warnings and CSV output.
 # Run against a dev server on a freshly reset database:
 #   bun run db:reset --yes && bash scripts/reports-check.sh [base_url]
 set -u
@@ -39,5 +39,17 @@ expect "HOD warns a defaulter"               200 "$(warn hod "$LOW")"
 PCT=$(echo "$STATS" | json "[s['percentage'] for s in d['stats'] if s['studentId']=='$LOW'][0]")
 expect "student gets it with the real figure" True "$(curl -s -b "$JAR/stu" "$BASE/api/notifications" | json "any('$PCT%' in n['body'] for n in d['items'])")"
 expect "audit log names the sender"          True "$(curl -s -b "$JAR/adm" "$BASE/api/audit-logs" | json "any(l['action']=='ATTENDANCE_WARNING_SENT' and l['userId']=='user-hod-1' for l in d['logs'])")"
+
+# --- CSV output ---
+expect "CSV quotes, blanks formulas, keeps AB, 0 and empty apart" ok "$(bun -e '
+import { toCsv } from "./src/lib/csv";
+import { marksRows } from "./src/lib/marks-export";
+const e = (n, marks, absent) => ({ studentId: n, enrollmentNumber: n, studentName: n, marks, absent });
+const got = toCsv(marksRows([{ title: "Quiz", date: "2026-01-01", maxMarks: 5, status: "PUBLISHED", entries: [e("a", 0, false), e("b", null, true), e("c", null, false)] }]))
+  + toCsv([["=1+1", "say \"hi\", ok", -2]]);
+const want = "\uFEFF\"Roll number\",\"Name\",\"Quiz (2026-01-01, out of 5)\"\r\n\"a\",\"a\",0\r\n\"b\",\"b\",\"AB\"\r\n\"c\",\"c\",\"\"\r\n"
+  + "\uFEFF\"\u0027=1+1\",\"say \"\"hi\"\", ok\",-2\r\n";
+console.log(got === want ? "ok" : JSON.stringify(got));
+')"
 
 exit $fail

@@ -748,7 +748,8 @@ export const dbService = {
           studentId = user._id;
           await UserModel.updateOne({ _id: user._id }, { $addToSet: { 'studentProfile.enrolledSections': sectionId } });
         } else {
-          const tempPassword = randomBytes(9).toString('base64url');
+          // Hex, not base64url: a leading "-" would be escaped in the downloaded CSV and no longer match.
+          const tempPassword = randomBytes(9).toString('hex');
           await UserModel.create({
             _id: studentId,
             ssoId: `sso_${studentId}`,
