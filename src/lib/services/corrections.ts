@@ -5,6 +5,7 @@ import { AttendanceAuditModel, AttendanceCorrectionModel, CourseModel, LectureSe
 import { connectToDatabase } from '../mongodb';
 import { dbService } from '../db-service';
 import { notify } from './notifications';
+import { isTermClosed, TERM_CLOSED } from './terms';
 
 /*
  * Corrections to locked attendance. The teacher who took the lecture asks; the
@@ -46,6 +47,7 @@ export async function requestCorrection(user: User, sessionId: string, b: { chan
   // The teacher who took (and locked) the lecture is the one who knows what really happened.
   if (session.facultyId !== user.id) throw new CorrectionError('Only the teacher who took this lecture can request a correction.', 403);
   if (!session.isLocked) throw new CorrectionError('This lecture is still a draft: edit it directly.');
+  if (await isTermClosed(session.trimesterId)) throw new CorrectionError(TERM_CLOSED, 409);
 
   const reason = typeof b.reason === 'string' ? b.reason.trim() : '';
   if (!reason || reason.length > 500) throw new CorrectionError('Give a reason (up to 500 characters).');
@@ -139,6 +141,11 @@ export async function reviewCorrection(user: User, id: string, decision: unknown
   const existing = await AttendanceCorrectionModel.findById(id).lean();
   if (!existing) throw new CorrectionError('Request not found.', 404);
   if (existing.departmentId !== user.departmentId) throw new CorrectionError('This request belongs to another department.', 403);
+  // A finished semester's records never change; rejecting a leftover request is still allowed.
+  if (decision === 'APPROVED') {
+    const lecture = await LectureSessionModel.findById(existing.sessionId, { trimesterId: 1 }).lean();
+    if (await isTermClosed(lecture?.trimesterId)) throw new CorrectionError(`${TERM_CLOSED} Reject this request instead.`, 409);
+  }
 
   let decided: AttendanceCorrection | undefined;
   await conn.connection.transaction(async (tx: ClientSession) => {
