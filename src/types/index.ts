@@ -161,6 +161,29 @@ export interface LeaveApplication {
   createdAt: string;
 }
 
+export type CorrectionStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+
+/** A teacher's request to change statuses in a locked lecture; the HOD approves or rejects it. */
+export interface AttendanceCorrection {
+  id: string;
+  sessionId: string;
+  sectionId: string;
+  courseId: string;
+  departmentId: string;
+  lectureDate: string;
+  sessionNumber: number;
+  facultyId: string;
+  facultyName: string;
+  changes: { studentId: string; studentName: string; from: AttendanceStatus; to: AttendanceStatus }[];
+  reason: string;
+  status: CorrectionStatus;
+  reviewedBy?: string;
+  reviewedByName?: string;
+  reviewComments?: string;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
 export interface AttendanceAudit {
   id: string;
   sessionId?: string;

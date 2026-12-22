@@ -8,6 +8,7 @@ import type {
   Assignment,
   Submission,
   AttendanceAudit,
+  AttendanceCorrection,
   Campus,
   Course,
   Department,
@@ -193,10 +194,38 @@ const AttendanceAuditSchema = new Schema(
     reason: str,
     changedBy: str,
     changedByName: str,
+    approvedBy: String, // HOD who approved a correction
     createdAt: str,
   },
   opts
 );
+
+const AttendanceCorrectionSchema = new Schema(
+  {
+    _id: str,
+    sessionId: str,
+    sectionId: str,
+    courseId: str,
+    departmentId: str,
+    lectureDate: str,
+    sessionNumber: Number,
+    facultyId: str,
+    facultyName: str,
+    changes: [new Schema({ studentId: str, studentName: str, from: str, to: str }, { _id: false })],
+    reason: str,
+    status: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'], default: 'PENDING' },
+    reviewedBy: String,
+    reviewedByName: String,
+    reviewComments: String,
+    reviewedAt: String,
+    createdAt: str,
+  },
+  opts
+);
+// At most one open request per lecture, so two approvals can't race on the same records.
+AttendanceCorrectionSchema.index({ sessionId: 1 }, { unique: true, partialFilterExpression: { status: 'PENDING' }, name: 'one_pending_per_lecture' });
+AttendanceCorrectionSchema.index({ departmentId: 1, status: 1 });
+AttendanceCorrectionSchema.index({ facultyId: 1 });
 
 // Append-only: the service never updates or deletes these.
 const SystemAuditLogSchema = new Schema(
@@ -411,6 +440,7 @@ export const UserModel = model<Doc<User>>('User', UserSchema);
 export const LectureSessionModel = model<Doc<LectureSession>>('LectureSession', LectureSessionSchema);
 export const LeaveApplicationModel = model<Doc<LeaveApplication>>('LeaveApplication', LeaveApplicationSchema);
 export const AttendanceAuditModel = model<Doc<AttendanceAudit>>('AttendanceAudit', AttendanceAuditSchema);
+export const AttendanceCorrectionModel = model<Doc<AttendanceCorrection>>('AttendanceCorrection', AttendanceCorrectionSchema);
 export const SystemAuditLogModel = model<Doc<SystemAuditLog>>('SystemAuditLog', SystemAuditLogSchema);
 export const NotificationModel = model<Doc<AppNotification>>('Notification', NotificationSchema);
 export const AssessmentModel = model<Doc<Assessment>>('Assessment', AssessmentSchema);
