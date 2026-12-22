@@ -148,17 +148,15 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        sectionId: classId,
         studentId: stu.studentId,
-        studentName: stu.fullName,
-        enrollmentNumber: stu.enrollmentNumber,
-        courseCode: stu.courseCode,
-        percentage: stu.percentage,
       }),
     });
+    const data = await res.json();
     setNotice(
       res.ok
-        ? { tone: 'success', text: `Warning recorded for ${stu.fullName} in the audit log. Email delivery isn't connected yet.` }
-        : { tone: 'error', text: 'Could not record the warning.' }
+        ? { tone: 'success', text: `Warning sent to ${stu.fullName} as an in-app notification.` }
+        : { tone: 'error', text: data.error || 'Could not send the warning.' }
     );
   };
 
