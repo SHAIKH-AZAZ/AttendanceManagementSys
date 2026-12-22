@@ -212,4 +212,20 @@ CORR2=$(curl -s -b "$JAR/fac" "${CJ[@]}" -d "{\"changes\":[{\"studentId\":\"$SID
 expect "rejection with a comment"            200 "$(code -b "$JAR/hod" "${CJ[@]}" -d '{"status":"REJECTED","reviewComments":"Keep it"}' "$BASE/api/corrections/$CORR2/review")"
 expect "rejected request left the record"    "$TO" "$(curl -s -b "$JAR/fac" "$BASE/api/sessions/$LEC" | json "[r for r in d['session']['records'] if r['studentId']=='$SID'][0]['status']")"
 
+# --- Records stay within the department ---
+AJ=(-H 'Content-Type: application/json')
+code -b "$JAR/adm" "${AJ[@]}" -d '{"email":"other.hod@univ.edu","fullName":"Other Hod","role":"HOD","departmentId":"dept-other","password":"temppass1"}' "$BASE/api/admin/users" >/dev/null
+login hod2 other.hod@univ.edu temppass1 >/dev/null
+code -b "$JAR/hod2" -c "$JAR/hod2" "${AJ[@]}" -d '{"currentPassword":"temppass1","newPassword":"otherhod456"}' "$BASE/api/auth/password" >/dev/null
+CLS="courseId=course-ds&sectionId=sec-ds-a"
+for who in hod adm; do
+  expect "$who reads class figures"            200 "$(code -b "$JAR/$who" "$BASE/api/compliance/defaulters?$CLS")"
+  expect "$who reads the class report"         200 "$(code -b "$JAR/$who" "$BASE/api/reports/university?$CLS")"
+  expect "$who reads a lecture"                200 "$(code -b "$JAR/$who" "$BASE/api/sessions/$LEC")"
+done
+expect "other department's HOD: no figures"  404 "$(code -b "$JAR/hod2" "$BASE/api/compliance/defaulters?$CLS")"
+expect "other department's HOD: no report"   404 "$(code -b "$JAR/hod2" "$BASE/api/reports/university?$CLS")"
+expect "other department's HOD: no lecture"  404 "$(code -b "$JAR/hod2" "$BASE/api/sessions/$LEC")"
+expect "other department's HOD: no leaves"   0 "$(curl -s -b "$JAR/hod2" "$BASE/api/leaves" | json "len(d['leaves'])")"
+
 exit $fail

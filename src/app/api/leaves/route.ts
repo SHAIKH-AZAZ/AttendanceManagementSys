@@ -6,11 +6,11 @@ import { fileUrl } from '@/lib/services/file-access';
 import { notify } from '@/lib/services/notifications';
 
 export async function GET(request: Request) {
-  const auth = await requireUser('STUDENT', 'FACULTY', 'HOD', 'ADMIN_STAFF');
+  const auth = await requireUser('STUDENT', 'HOD', 'ADMIN_STAFF');
   if (auth instanceof NextResponse) return auth;
   try {
     const { searchParams } = new URL(request.url);
-    // Students: own leaves only. HODs: own department only.
+    // Students: own leaves only. HODs: own department only. Teachers: none (reasons can be medical).
     const studentId =
       auth.role === 'STUDENT' ? auth.id : searchParams.get('studentId') || undefined;
     const departmentId =

@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/auth';
 import { viewedTermIds } from '@/lib/services/terms';
 
 export async function GET(request: Request) {
-  const auth = await requireUser('STUDENT', 'FACULTY', 'HOD', 'ADMIN_STAFF');
+  const auth = await requireUser('STUDENT', 'ADMIN_STAFF');
   if (auth instanceof NextResponse) return auth;
   try {
     const { searchParams } = new URL(request.url);
