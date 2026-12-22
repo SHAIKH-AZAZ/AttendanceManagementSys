@@ -47,6 +47,7 @@ import {
   type LucideIcon,
   UserX,
 } from 'lucide-react';
+import { TermPicker, ViewTermScope } from './ViewTerm';
 import type { User, UserRole } from '@/types';
 import { TABS } from '@/lib/navigation';
 import { TOKENS } from '@/theme';
@@ -198,6 +199,7 @@ export function AppShell({ currentUser, onLogout, activeTab, setActiveTab, child
           </Box>
 
           <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <TermPicker />
             <NotificationBell onOpenTab={setActiveTab} />
             <AccountMenu currentUser={currentUser} onLogout={onLogout} />
           </Box>
@@ -241,7 +243,9 @@ export function AppShell({ currentUser, onLogout, activeTab, setActiveTab, child
         </Drawer>
 
         <Box component="main" sx={{ flex: 1, minWidth: 0 }}>
-          <Box sx={{ maxWidth: 1280, mx: 'auto', px: { xs: 2, sm: 3, lg: 4 }, py: { xs: 3, sm: 4 } }}>{children}</Box>
+          <Box sx={{ maxWidth: 1280, mx: 'auto', px: { xs: 2, sm: 3, lg: 4 }, py: { xs: 3, sm: 4 } }}>
+            <ViewTermScope>{children}</ViewTermScope>
+          </Box>
         </Box>
       </Box>
     </Box>

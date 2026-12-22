@@ -45,6 +45,7 @@ import {
 import { UserManagementTab } from './UserManagementTab';
 import { AddClassDialog, AddSubjectDialog } from './StructureDialogs';
 import { SemestersTab } from './SemestersTab';
+import { CurrentOnly, useViewTerm } from '@/components/layout/ViewTerm';
 import { ScheduleAdminTab } from './ScheduleAdminTab';
 import { TimetableAdminTab } from './TimetableAdminTab';
 import { FeesAdminTab } from './FeesAdminTab';
@@ -92,6 +93,7 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
   const [users, setUsers] = useState<User[]>([]);
   const [auditLogs, setAuditLogs] = useState<SystemAuditLog[]>([]);
   const { notice, setNotice } = useTabNotice(activeTab);
+  const { viewing, refresh: refreshTerms } = useViewTerm();
 
   // Import
   const [importSectionId, setImportSectionId] = useState('');
@@ -241,7 +243,7 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
       {activeTab === 'admin-users' && <UserManagementTab />}
 
       {/* ------------------------------------------------- Academic structure */}
-      {activeTab === 'admin-semesters' && <SemestersTab notify={setNotice} onChanged={reload} />}
+      {activeTab === 'admin-semesters' && <SemestersTab notify={setNotice} onChanged={() => { reload(); refreshTerms(); }} />}
 
       {activeTab === 'admin-structure' && (
         <>
@@ -249,7 +251,7 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
             title="Academic structure"
             description="Campuses, departments, subjects and the classes taught this semester (and the next one, while you prepare it)."
             actions={
-              meta && (
+              meta && !viewing && (
                 <>
                   <Button icon={BookOpen} onClick={() => setAddSubjectOpen(true)}>Add subject</Button>
                   <Button variant="primary" icon={LayoutGrid} disabled={!meta.courses.length} onClick={() => setAddClassOpen(true)}>
@@ -345,13 +347,17 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
         </>
       )}
 
-      {activeTab === 'admin-timetable' && meta && <TimetableAdminTab meta={meta} notify={setNotice} />}
+      {activeTab === 'admin-timetable' && meta && (
+        <CurrentOnly what="The timetable">
+          <TimetableAdminTab meta={meta} notify={setNotice} />
+        </CurrentOnly>
+      )}
       {activeTab === 'admin-schedule' && meta && <ScheduleAdminTab meta={meta} notify={setNotice} />}
       {activeTab === 'admin-fees' && meta && <FeesAdminTab meta={meta} notify={setNotice} />}
 
       {/* ---------------------------------------------------------- Bulk import */}
       {activeTab === 'admin-import' && (
-        <>
+        <CurrentOnly what="Bulk import">        <>
           <PageHeader
             title="Bulk import"
             description="Add students to a class roster from CSV. Rows are checked before anything is saved."
@@ -486,6 +492,7 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
             </Card>
           )}
         </>
+      </CurrentOnly>
       )}
 
       {/* -------------------------------------------------------------- Reports */}
