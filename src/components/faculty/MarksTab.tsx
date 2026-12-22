@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { useBlockTermSwitch, useViewTerm } from '@/components/layout/ViewTerm';
 import TextField from '@mui/material/TextField';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -27,11 +28,13 @@ export function MarksTab({
   classLabel: (id: string) => string;
   notify: (n: { tone: NoticeTone; text: string }) => void;
 }) {
+  const readOnly = !!useViewTerm().viewing; // finished semester: view only
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? '');
   const [rows, setRows] = useState<Row[]>([]);
   const [open, setOpen] = useState<Row | null>(null);
   const [entries, setEntries] = useState<MarkEntry[]>([]);
   const [dirty, setDirty] = useState(false);
+  useBlockTermSwitch('marks', dirty);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -243,19 +246,19 @@ export function MarksTab({
               minWidth={320}
               options={sections.map((s) => ({ value: s.id, label: classLabel(s.id) }))}
             />
-            <Button variant="primary" icon={Plus} onClick={() => {
+            {!readOnly && <Button variant="primary" icon={Plus} onClick={() => {
               setForm({ title: '', component: ASSESSMENT_COMPONENTS[0], date: todayIST(), maxMarks: '30' });
               setError(null);
               setCreateOpen(true);
             }}>
               New assessment
-            </Button>
+            </Button>}
           </>
         }
       />
       <Card padded={false}>
         {rows.length === 0 ? (
-          <EmptyState icon={ClipboardList} title="No assessments yet" description="Create one for a mid-semester exam, unit test, viva or practical." />
+          <EmptyState icon={ClipboardList} title="No assessments yet" description={readOnly ? "None were recorded for this class." : "Create one for a mid-semester exam, unit test, viva or practical."} />
         ) : (
           <TableContainer>
             <Table size="small" sx={{ minWidth: 720 }}>
