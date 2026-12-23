@@ -49,6 +49,22 @@ export const daysBefore = (date: string, days: number) => {
   return d.toISOString().slice(0, 10);
 };
 
+/**
+ * GTU 10-point scale: the lowest percentage for each grade, highest first. A subject's
+ * percentage is its total marks over the total maximum of its published assessments.
+ */
+export const GRADE_SCALE: { grade: string; min: number; points: number }[] = [
+  { grade: 'AA', min: 85, points: 10 },
+  { grade: 'AB', min: 75, points: 9 },
+  { grade: 'BB', min: 65, points: 8 },
+  { grade: 'BC', min: 55, points: 7 },
+  { grade: 'CC', min: 45, points: 6 },
+  { grade: 'CD', min: 40, points: 5 },
+  { grade: 'DD', min: 35, points: 4 },
+  { grade: 'FF', min: 0, points: 0 },
+];
+export const gradeFor = (percentage: number) => GRADE_SCALE.find((g) => percentage >= g.min)!;
+
 /** Marks go to the HOD for approval before students can see them. Set false to let faculty publish directly. */
 export const MARKS_NEED_HOD_APPROVAL = true;
 

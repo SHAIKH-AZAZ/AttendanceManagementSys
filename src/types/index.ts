@@ -88,6 +88,45 @@ export interface Trimester {
   status: 'UPCOMING' | 'ACTIVE' | 'COMPLETED';
   startDate: string;
   endDate: string;
+  /** Set once admin declares this semester's results; they can't change after that. */
+  resultsDeclaredAt?: string;
+  resultsDeclaredByName?: string;
+}
+
+/** One subject on a student's semester result. */
+export interface ResultSubject {
+  courseId: string;
+  code: string;
+  title: string;
+  credits: number;
+  /** Marks over all published assessments of the subject (theory and lab together). */
+  obtained: number;
+  max: number;
+  /** null when the subject has no published marks for this student. */
+  percentage: number | null;
+  /** null = not graded (no marks). Detained students get FF. */
+  grade: string | null;
+  points: number | null;
+  detained: boolean;
+}
+
+/** A student's declared result for one semester: a copy that later changes don't touch. */
+export interface StudentResult {
+  id: string;
+  trimesterId: string;
+  termName: string;
+  academicSession: string;
+  termStartDate: string;
+  studentId: string;
+  studentName: string;
+  enrollmentNumber: string;
+  departmentId: string;
+  subjects: ResultSubject[];
+  credits: number;
+  /** null when a subject is not graded. */
+  sgpa: number | null;
+  declaredAt: string;
+  declaredByName: string;
 }
 
 export interface Course {
