@@ -29,6 +29,55 @@ export interface Department {
   isActive: boolean;
 }
 
+export interface DetentionStudent {
+  studentId: string;
+  enrollmentNumber: string;
+  fullName: string;
+  attendedPeriods: number;
+  totalPeriods: number;
+  percentage: number;
+}
+
+/** A subject's detention list as finalised by the HOD (a copy; it doesn't follow later changes). */
+export interface DetentionList {
+  id: string;
+  departmentId: string;
+  courseId: string;
+  trimesterId: string;
+  courseCode: string;
+  courseTitle: string;
+  termName: string;
+  threshold: number;
+  enrolled: number;
+  students: DetentionStudent[];
+  finalisedBy: string;
+  finalisedByName: string;
+  finalisedAt: string;
+}
+
+/** A subject's current figures, as the HOD sees them before finalising. */
+export interface DetentionSubject {
+  courseId: string;
+  trimesterId: string;
+  courseCode: string;
+  courseTitle: string;
+  termName: string;
+  students: DetentionStudent[];
+  enrolled: number;
+  locked: number;
+  drafts: number;
+  finalised: DetentionList | null;
+}
+
+/** GET /api/monitoring: work the department's teachers have not submitted. */
+export interface SubmissionMonitoring {
+  from: string;
+  to: string;
+  missing: { date: string; period: number; periods: number; sectionId: string; facultyId: string; facultyName: string; canStillEnter: boolean }[];
+  drafts: { id: string; sectionId: string; facultyId: string; lectureDate: string; sessionNumber: number; sessionTitle: string }[];
+  marks: { id: string; sectionId: string; title: string; date: string; students: number; notEntered: number }[];
+}
+
 export interface Trimester {
   id: string;
   academicSession: string; // e.g. "2026-2027"

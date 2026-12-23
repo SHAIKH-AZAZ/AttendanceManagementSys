@@ -1,6 +1,7 @@
 'use client';
 
 import TextField from '@mui/material/TextField';
+import { useViewTerm } from '@/components/layout/ViewTerm';
 import MuiButton from '@mui/material/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
@@ -64,6 +65,7 @@ interface Summary {
 const today = () => new Date().toLocaleDateString('en-CA');
 
 export const StudentPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab }) => {
+  const pastTerm = useViewTerm().viewing;
   const { user } = useAuth();
   const [data, setData] = useState<Summary | null>(null);
   const [leaves, setLeaves] = useState<LeaveApplication[]>([]);
@@ -158,14 +160,17 @@ export const StudentPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab }
             title={`Hello, ${user?.fullName}`}
             description={user?.studentProfile ? `Roll no. ${user.studentProfile.enrollmentNumber} · ${user.studentProfile.academicYear}` : undefined}
             actions={
-              <Button variant="primary" icon={CalendarPlus} onClick={openApply}>
-                Apply for leave
-              </Button>
+              !pastTerm && (
+                <Button variant="primary" icon={CalendarPlus} onClick={openApply}>
+                  Apply for leave
+                </Button>
+              )
             }
           />
 
           <NoticeBoard />
-          <TodayClasses onOpenTimetable={() => setActiveTab('student-schedule')} />
+          {/* Today's timetable belongs to the current semester, not a finished one being viewed. */}
+          {!pastTerm && <TodayClasses onOpenTimetable={() => setActiveTab('student-schedule')} />}
           <StudentOverview
             totalPeriods={data.totalPeriods}
             attended={attended}

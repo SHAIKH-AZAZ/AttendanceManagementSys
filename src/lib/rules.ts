@@ -3,6 +3,9 @@
 /** Faculty may enter a lecture at most this many days after it happened. */
 export const ATTENDANCE_ENTRY_WINDOW_DAYS = 7;
 
+/** The HOD's Submissions tab looks this many days back for timetabled lectures nobody entered. */
+export const MONITORING_LOOKBACK_DAYS = 14;
+
 /** Minimum attendance (percent, by periods) to be eligible for exams. */
 export const MIN_ATTENDANCE_PERCENT = 75;
 

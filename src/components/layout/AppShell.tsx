@@ -24,6 +24,7 @@ import {
   CalendarOff,
   CalendarDays,
   CalendarRange,
+  CalendarX2,
   ChevronDown,
   ClipboardCheck,
   ClipboardList,
@@ -47,6 +48,7 @@ import {
   Users,
   Wallet,
   type LucideIcon,
+  UserX,
 } from 'lucide-react';
 import { TermPicker, ViewTermScope } from './ViewTerm';
 import type { User, UserRole } from '@/types';
@@ -91,6 +93,8 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   'hod-defaulters': TriangleAlert,
   'hod-allocation': Network,
   'hod-schedule': CalendarDays,
+  'hod-submissions': CalendarX2,
+  'hod-detention': UserX,
   'hod-reports': BarChart3,
   'admin-overview': LayoutDashboard,
   'admin-users': Users,

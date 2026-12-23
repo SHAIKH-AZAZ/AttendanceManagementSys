@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, CalendarDays, CircleCheck, CircleX, FileClock, Sh
 import { Badge, Card, EmptyState, ProgressBar, StatCard } from '@/components/ui';
 import { TOKENS } from '@/theme';
 import { StreakBadge, lectureStreak } from './StreakBadge';
+import { useViewTerm } from '@/components/layout/ViewTerm';
 
 export interface OverviewCourse {
   courseId: string;
@@ -80,13 +81,19 @@ export function StudentOverview(p: Props) {
   const spare = canMiss(p.attended, p.totalPeriods);
   // Worst first: that is where the student should look.
   const courses = [...p.courses].sort((a, b) => a.percentage - b.percentage);
+  // A finished semester: the result is final, so report it instead of advising what to attend.
+  const past = useViewTerm().viewing;
 
   return (
     <div className="space-y-6">
       {/* Standing */}
       <Card>
         {p.totalPeriods === 0 ? (
-          <EmptyState icon={BookOpen} title="No attendance yet" description="Your percentage appears after your first lecture is submitted by faculty." />
+          past ? (
+            <EmptyState icon={BookOpen} title="No attendance recorded" description={`You have no submitted lectures in ${past.name}.`} />
+          ) : (
+            <EmptyState icon={BookOpen} title="No attendance yet" description="Your percentage appears after your first lecture is submitted by faculty." />
+          )
         ) : (
           <div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-8">
             <Ring value={p.percentage} ok={p.isCompliant} />
@@ -97,21 +104,25 @@ export function StudentOverview(p: Props) {
                 }`}
               >
                 {p.isCompliant ? <ShieldCheck className="h-3.5 w-3.5" /> : <TriangleAlert className="h-3.5 w-3.5" />}
-                {p.isCompliant ? 'On track' : 'Below 75%'}
+                {past ? (p.isCompliant ? 'Met 75%' : 'Below 75%') : p.isCompliant ? 'On track' : 'Below 75%'}
               </div>
               <h2 className="mt-2 text-xl font-bold tracking-tight text-slate-800">
-                {p.isCompliant ? (
+                {past ? (
+                  <>Finished {past.name} at {p.percentage}%</>
+                ) : p.isCompliant ? (
                   spare > 0 ? <>You can miss {spare} more {spare === 1 ? 'period' : 'periods'}</> : <>Don&apos;t miss the next period</>
                 ) : (
                   <>Attend the next {need} {need === 1 ? 'period' : 'periods'} in a row</>
                 )}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                {p.isCompliant
+                {past
+                  ? `${p.attended} of ${p.totalPeriods} periods counted as attended. This semester is finished, so these figures are final.`
+                  : p.isCompliant
                   ? `${p.attended} of ${p.totalPeriods} periods count as attended. ${spare > 0 ? 'Going lower drops you under the line.' : 'One more absence takes you under 75%.'}`
                   : `${p.attended} of ${p.totalPeriods} periods count as attended. Missed lectures for a valid reason? Apply for leave with proof.`}
               </p>
-              {p.history.length > 0 && (
+              {p.history.length > 0 && !past && (
                 <div className="mt-4">
                   <StreakBadge {...streak} />
                 </div>
@@ -125,13 +136,15 @@ export function StudentOverview(p: Props) {
                   >
                     See missed lectures <ArrowRight className="h-4 w-4" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={p.onApply}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
-                  >
-                    Apply for leave
-                  </button>
+                  {!past && (
+                    <button
+                      type="button"
+                      onClick={p.onApply}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+                    >
+                      Apply for leave
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -190,7 +203,9 @@ export function StudentOverview(p: Props) {
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
                     <span className="text-slate-500">{c.attended} of {c.total} periods</span>
                     <span className={`font-semibold ${c.isDefaulter ? 'text-rose-600' : 'text-slate-600'}`}>
-                      {c.isDefaulter
+                      {past
+                        ? c.isDefaulter ? 'Finished below 75%' : 'Met 75%'
+                        : c.isDefaulter
                         ? `Needs ${left} in a row`
                         : left > 0
                           ? `Can miss ${left} more`

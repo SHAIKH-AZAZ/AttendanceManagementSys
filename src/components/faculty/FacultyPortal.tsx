@@ -367,6 +367,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
             title={`Hello, ${user?.fullName}`}
             description={readOnly ? `You taught ${mySections.length} ${mySections.length === 1 ? 'class' : 'classes'} this semester.` : `You teach ${mySections.length} ${mySections.length === 1 ? 'class' : 'classes'} this term. Pick a class to take today's attendance.`}
           />
+          <NoticeBoard />
           {!readOnly && <CoveringCard covers={covers.filter((c) => coveredIds.includes(c.sectionId))} classLabel={classLabel} onTake={goTakeAttendance} />}
           {!readOnly && <TodayCard
             timetable={timetable.data}
