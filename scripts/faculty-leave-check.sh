@@ -70,7 +70,19 @@ expect "HOD can't be the substitute"           400 "$(review APPROVED '' "$(cove
 expect "teacher can't cover themself"          400 "$(review APPROVED '' "$(cover user-faculty-1)")"
 expect "unknown substitute refused"            400 "$(review APPROVED '' "$(cover nobody)")"
 expect "teachers can't decide"                 403 "$(post fac "{\"status\":\"APPROVED\",\"cover\":$(cover user-faculty-2)}" "/api/faculty-leaves/$LID/review")"
+# Submissions tab before the decision: Rajesh owes his classes' unentered lectures.
+mon() { echo "$1" | json "$2"; }
+inleave() { echo "len([m for m in d['missing'] if m['date']>='$FROM' and $1])"; }
+BEFORE=$(get hod /api/monitoring)
 expect "HOD approves with a substitute"        200 "$(review APPROVED 'Get well soon' "$(cover user-faculty-2)")"
+AFTER=$(get hod /api/monitoring)
+B_OFF=$(mon "$BEFORE" "$(inleave "m['sectionId']!='sec-ds-a' and m['facultyId']=='user-faculty-1'")")
+B_A=$(mon "$BEFORE" "$(inleave "m['sectionId']=='sec-ds-a'")")
+expect "leave dates have lectures to check"    yes "$( [ "$B_OFF" -gt 0 ] && [ "$B_A" -gt 0 ] && echo yes || echo "no ($B_OFF, $B_A)")"
+expect "uncovered classes no longer missing"   0 "$(mon "$AFTER" "$(inleave "m['sectionId']!='sec-ds-a' and m['facultyId']=='user-faculty-1'")")"
+expect "...counted as not held instead"        "$B_OFF" "$(mon "$AFTER" "d['notHeld']")"
+expect "covered class owed by the substitute"  "$B_A" "$(mon "$AFTER" "$(inleave "m['sectionId']=='sec-ds-a' and m['facultyId']=='user-faculty-2' and m.get('coveringFor')=='Prof. Rajesh Sharma'")")"
+expect "days before the leave unchanged"       "$(mon "$BEFORE" "len([m for m in d['missing'] if m['date']<'$FROM'])")" "$(mon "$AFTER" "len([m for m in d['missing'] if m['date']<'$FROM'])")"
 expect "second decision refused"               409 "$(review REJECTED 'x' '[]')"
 expect "approved leave can't be withdrawn"     409 "$(code -b "$JAR/fac" -X DELETE "$BASE/api/faculty-leaves/$LID")"
 expect "cover saved per class"                 "user-faculty-2 None" "$(get fac /api/faculty-leaves | json "' '.join(str(next(c.get('substituteId') for c in l['cover'] if c['sectionId']==s)) for l in d['leaves'] if l['id']=='$LID' for s in ('sec-ds-a','sec-ds-b'))")"

@@ -48,7 +48,7 @@ export function SubmissionsTab({ sections, classLabel }: { sections: MetaSection
     <>
       <PageHeader
         title="Submissions"
-        description={`Timetabled lectures from ${formatDate(data.from)} to ${formatDate(data.to)} without attendance, plus lectures and marks left as drafts. Holidays are skipped.`}
+        description={`Timetabled lectures from ${formatDate(data.from)} to ${formatDate(data.to)} without attendance, plus lectures and marks left as drafts. Holidays are skipped${data.notHeld ? `, and so are ${data.notHeld} lecture(s) not held because their teacher was on leave with no substitute` : ''}.`}
         actions={
           <SelectField
             ariaLabel="Teacher"
@@ -73,7 +73,7 @@ export function SubmissionsTab({ sections, classLabel }: { sections: MetaSection
 
       <Card padded={false}>
         <div className="p-4 border-b border-slate-200">
-          <CardHeader title="Lectures not entered" description="Shown under the teacher the class is allocated to now." />
+          <CardHeader title="Lectures not entered" description="Shown under the teacher the class is allocated to now, or under the substitute covering it during leave." />
         </div>
         {missing.length === 0 ? (
           <EmptyState icon={CheckCircle2} title="Every timetabled lecture has attendance" />
@@ -95,7 +95,10 @@ export function SubmissionsTab({ sections, classLabel }: { sections: MetaSection
                     <TableCell className="whitespace-nowrap">{formatDate(m.date)}</TableCell>
                     <TableCell className="whitespace-nowrap text-slate-600">{periodLabel(m)} · {slotTime(m)}</TableCell>
                     <TableCell className="text-slate-600">{classLabel(m.sectionId)}</TableCell>
-                    <TableCell className="text-slate-600">{m.facultyName}</TableCell>
+                    <TableCell className="text-slate-600">
+                      {m.facultyName}
+                      {m.coveringFor && <span className="block text-xs text-slate-500">Covering for {m.coveringFor}</span>}
+                    </TableCell>
                     <TableCell>{m.canStillEnter ? <Badge tone="warn">Can still enter</Badge> : <Badge tone="bad">Too late to enter</Badge>}</TableCell>
                   </TableRow>
                 ))}

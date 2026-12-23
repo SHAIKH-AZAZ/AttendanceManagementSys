@@ -73,7 +73,10 @@ export interface DetentionSubject {
 export interface SubmissionMonitoring {
   from: string;
   to: string;
-  missing: { date: string; period: number; periods: number; sectionId: string; facultyId: string; facultyName: string; canStillEnter: boolean }[];
+  /** facultyId/facultyName: who owes it. For a class covered during leave, the substitute (coveringFor names the teacher on leave). */
+  missing: { date: string; period: number; periods: number; sectionId: string; facultyId: string; facultyName: string; coveringFor?: string; canStillEnter: boolean }[];
+  /** Timetabled lectures skipped because their teacher was on approved leave with no substitute. */
+  notHeld: number;
   drafts: { id: string; sectionId: string; facultyId: string; lectureDate: string; sessionNumber: number; sessionTitle: string }[];
   marks: { id: string; sectionId: string; title: string; date: string; students: number; notEntered: number }[];
 }
