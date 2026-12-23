@@ -14,6 +14,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { MarksReviewTab } from './MarksReviewTab';
 import { CorrectionsReviewTab } from './CorrectionsReviewTab';
+import { SubmissionsTab } from './SubmissionsTab';
+import { DetentionTab } from '@/components/reports/DetentionTab';
+import { exportMarks } from '@/lib/marks-export';
 import { NoticeBoard } from '@/components/notices/NoticeBoard';
 import { NoticesTab } from '@/components/notices/NoticesTab';
 import { ScheduleTab } from '@/components/schedule/ScheduleTab';
@@ -37,7 +40,7 @@ import {
   formatDate,
   SelectField,
 } from '@/components/ui';
-import { AlertTriangle, Award, BookOpen, Check, CheckCircle2, FileClock, Inbox, Lock, Mail, Paperclip, X } from 'lucide-react';
+import { AlertTriangle, Award, BookOpen, Check, CheckCircle2, Download, FileClock, Inbox, Lock, Mail, Paperclip, X } from 'lucide-react';
 
 type LeaveFilter = 'PENDING' | 'APPROVED' | 'REJECTED';
 
@@ -536,6 +539,13 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
       )}
 
       {/* -------------------------------------------------------------- Reports */}
+      {activeTab === 'hod-submissions' && (
+        <CurrentOnly what="The submissions list">
+          <SubmissionsTab sections={deptSections} classLabel={classLabel} />
+        </CurrentOnly>
+      )}
+      {activeTab === 'hod-detention' && <DetentionTab notify={setNotice} />}
+
       {activeTab === 'hod-reports' && (
         <>
           <PageHeader title="Reports" description="Examination-board eligibility reports, one per class. Only locked lectures are counted." />
@@ -550,6 +560,17 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
                   <p className="mt-3 text-xs text-slate-500">{st.locked} locked lectures ({st.periods} periods) · {s.studentCount} students</p>
                   <Button className="mt-4" icon={Award} disabled={!st.locked} onClick={() => onOpenUniversityReport(s.courseId, s.id)}>
                     {st.locked ? 'Open report' : 'No lectures yet'}
+                  </Button>
+                  <Button
+                    className="mt-2"
+                    variant="ghost"
+                    icon={Download}
+                    onClick={async () => {
+                      const problem = await exportMarks(s.id, classLabel(s.id));
+                      if (problem) setNotice({ tone: 'info', text: problem });
+                    }}
+                  >
+                    Marks CSV
                   </Button>
                 </Card>
               );

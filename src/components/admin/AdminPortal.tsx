@@ -8,6 +8,9 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { FinalisedDetentionLists } from '@/components/reports/DetentionTab';
+import { downloadCsv } from '@/lib/csv';
+import { exportMarks } from '@/lib/marks-export';
 import { NoticesTab } from '@/components/notices/NoticesTab';
 import { useMeta } from '@/hooks/useMeta';
 import type { PortalProps } from '@/lib/navigation';
@@ -458,14 +461,12 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
                   <>
                     <Button
                       icon={Download}
-                      onClick={() => {
-                        const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-                        const csv = ['Roll number,Name,Email,Temporary password', ...newLogins.map((a) => [a.enrollmentNumber, a.fullName, a.email, a.tempPassword].map(esc).join(','))].join('\n');
-                        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-                        const link = Object.assign(document.createElement('a'), { href: url, download: 'new-student-logins.csv' });
-                        link.click();
-                        URL.revokeObjectURL(url);
-                      }}
+                      onClick={() =>
+                        downloadCsv('new-student-logins', [
+                          ['Roll number', 'Name', 'Email', 'Temporary password'],
+                          ...newLogins.map((a) => [a.enrollmentNumber, a.fullName, a.email, a.tempPassword]),
+                        ])
+                      }
                     >
                       Download CSV
                     </Button>
@@ -539,6 +540,17 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
                           <Button size="sm" icon={Award} onClick={() => onOpenUniversityReport(s.courseId, s.id)}>
                             Open report
                           </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            icon={Download}
+                            onClick={async () => {
+                              const problem = await exportMarks(s.id, `${course(s.courseId)?.code} ${s.name}`);
+                              if (problem) setNotice({ tone: 'info', text: problem });
+                            }}
+                          >
+                            Marks CSV
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -547,6 +559,7 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
               </TableContainer>
             )}
           </Card>
+          <FinalisedDetentionLists />
         </>
       )}
 

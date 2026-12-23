@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import type { StudentComplianceStats } from '@/types';
+import { downloadCsv } from '@/lib/csv';
 import Dialog from '@mui/material/Dialog';
 import MuiButton from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
 import {
+  Download,
   Printer,
   X,
   Award,
@@ -57,6 +59,16 @@ export const UniversityReportModal: React.FC<UniversityReportModalProps> = ({
     window.print();
   };
 
+  const handleExport = () => {
+    if (!report) return;
+    downloadCsv(`Attendance ${report.course.code} ${report.course.section}`, [
+      ['Roll number', 'Name', 'Periods attended', 'Periods held', 'Attendance %', 'Meets 75% in this class'],
+      ...[...report.students]
+        .sort((a, b) => a.enrollmentNumber.localeCompare(b.enrollmentNumber))
+        .map((s) => [s.enrollmentNumber, s.fullName, s.attendedPeriods, s.totalPeriods, s.percentage, s.isDefaulter ? 'No' : 'Yes']),
+    ]);
+  };
+
   if (loading || !report) {
     return (
       <Dialog open onClose={onClose} aria-label="Loading report">
@@ -86,12 +98,15 @@ export const UniversityReportModal: React.FC<UniversityReportModalProps> = ({
     >
       <div className="flex flex-col">
         {/* Top Control Bar (Hidden during Print) */}
-        <div className="bg-slate-900 text-white px-5 py-3 flex items-center justify-between print:hidden">
+        <div className="bg-slate-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
           <div className="flex items-center gap-2 text-xs font-bold">
             <Award className="w-4 h-4 text-amber-400" />
             Examination board submission format
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <MuiButton variant="contained" size="small" startIcon={<Download size={14} />} onClick={handleExport} disabled={!report.students.length}>
+              Download CSV
+            </MuiButton>
             <MuiButton variant="contained" size="small" startIcon={<Printer size={14} />} onClick={handlePrint}>
               Print / Save as PDF
             </MuiButton>
