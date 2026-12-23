@@ -129,7 +129,11 @@ export interface LectureSession {
   trimesterId: string;
   courseId: string;
   sectionId: string;
+  /** The class teacher. A lecture a substitute took still belongs to the class teacher. */
   facultyId: string;
+  /** Set when a substitute took this lecture while the class teacher was on leave. */
+  substituteId?: string;
+  substituteName?: string;
   lectureDate: string; // YYYY-MM-DD
   sessionNumber: number;
   sessionTitle: string;
@@ -140,6 +144,34 @@ export interface LectureSession {
   submittedBy?: string;
   records: AttendanceRecord[];
   summary: SessionSummary;
+}
+
+export type FacultyLeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+
+/** One class of a teacher on leave: who covers it, or no one (the class is cancelled). */
+export interface LeaveCover {
+  sectionId: string;
+  substituteId?: string;
+  substituteName?: string;
+}
+
+/** A teacher's leave. The HOD approves it and picks a substitute per class. */
+export interface FacultyLeave {
+  id: string;
+  facultyId: string;
+  facultyName: string;
+  campusId: string;
+  departmentId: string;
+  startDate: string;
+  endDate: string;
+  reason: string;
+  status: FacultyLeaveStatus;
+  cover: LeaveCover[];
+  reviewedBy?: string;
+  reviewedByName?: string;
+  reviewComments?: string;
+  reviewedAt?: string;
+  createdAt: string;
 }
 
 export interface LeaveApplication {

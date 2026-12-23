@@ -13,6 +13,7 @@ import type {
   Campus,
   Course,
   Department,
+  FacultyLeave,
   Fee,
   FeePayment,
   LeaveApplication,
@@ -136,6 +137,8 @@ const LectureSessionSchema = new Schema(
     courseId: str,
     sectionId: str,
     facultyId: str,
+    substituteId: String,
+    substituteName: String,
     lectureDate: str, // YYYY-MM-DD
     sessionNumber: { type: Number, required: true },
     sessionTitle: str,
@@ -162,6 +165,31 @@ LectureSessionSchema.index({ sectionId: 1, sessionNumber: 1 }, { unique: true })
 LectureSessionSchema.index({ sectionId: 1 }, { unique: true, partialFilterExpression: { isLocked: false }, name: 'one_draft_per_class' });
 LectureSessionSchema.index({ facultyId: 1, lectureDate: -1 });
 LectureSessionSchema.index({ 'records.studentId': 1, isLocked: 1 });
+LectureSessionSchema.index({ substituteId: 1 }, { sparse: true });
+
+const FacultyLeaveSchema = new Schema(
+  {
+    _id: str,
+    facultyId: str,
+    facultyName: str,
+    campusId: str,
+    departmentId: str,
+    startDate: str, // YYYY-MM-DD
+    endDate: str,
+    reason: str,
+    status: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'], default: 'PENDING' },
+    cover: { type: [new Schema({ sectionId: str, substituteId: String, substituteName: String }, { _id: false })], default: [] },
+    reviewedBy: String,
+    reviewedByName: String,
+    reviewComments: String,
+    reviewedAt: String,
+    createdAt: str,
+  },
+  opts
+);
+FacultyLeaveSchema.index({ facultyId: 1, status: 1 });
+FacultyLeaveSchema.index({ departmentId: 1, status: 1 });
+FacultyLeaveSchema.index({ 'cover.substituteId': 1, status: 1 });
 
 const LeaveApplicationSchema = new Schema(
   {
@@ -472,3 +500,4 @@ export const TimetableSlotModel = model<Doc<TimetableSlot>>('TimetableSlot', Tim
 export const NoticeModel = model<Doc<NoticeItem>>('Notice', NoticeSchema);
 export const FeeModel = model<Doc<Fee>>('Fee', FeeSchema);
 export const FeePaymentModel = model<Doc<FeePayment>>('FeePaymentAttempt', FeePaymentSchema);
+export const FacultyLeaveModel = model<Doc<FacultyLeave>>('FacultyLeave', FacultyLeaveSchema);
