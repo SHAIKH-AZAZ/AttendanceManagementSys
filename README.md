@@ -10,8 +10,8 @@ runs users, the academic calendar and fees.
 | Role | Features |
 | --- | --- |
 | **Student** | Attendance overview and lecture history, published marks, assignments (submit files or text), exam schedule and holidays, leave requests with proof, fees paid online with printable receipts |
-| **Faculty** | Take attendance (drafts, then submit and lock), sessions, marks entry, assignments and grading, schedule, defaulter list |
-| **HOD** | Leave approvals, marks review (approve or return), defaulters and in-app attendance warnings, monitoring lectures and marks not submitted, detention lists, allocating teachers to classes, schedule, department notices, examination-board reports |
+| **Faculty** | Take attendance (drafts, then submit and lock), sessions, marks entry, assignments and grading, schedule, defaulter list, own leave requests, taking attendance as a substitute |
+| **HOD** | Leave approvals, teacher leave with substitutes, marks review (approve or return), defaulters and in-app attendance warnings, monitoring lectures and marks not submitted, detention lists, allocating teachers to classes, schedule, department notices, examination-board reports |
 | **Admin staff** | Users, academic structure (subjects, classes, divisions), exams and calendar, fees and payments, bulk student import, notices, reports and finalised detention lists, audit log |
 
 Attendance totals and marks can be downloaded per class as CSV by faculty, HOD and admin staff.
@@ -62,6 +62,7 @@ Open http://localhost:3000. An empty database is filled with demo data on first 
 | `bash scripts/auth-check.sh [url]` | Smoke test: sign-in and role access |
 | `bash scripts/feature-check.sh [url]` | Smoke test: files, notices, notifications, allocation, import (needs a fresh database) |
 | `bash scripts/reports-check.sh [url]` | Smoke test: attendance warnings, CSV, submission monitoring, detention lists (needs a fresh database) |
+| `bash scripts/faculty-leave-check.sh [url]` | Smoke test: teacher leave, substitutes and what they may do (needs a fresh database) |
 | `bash scripts/fees-check.sh [url]` | Smoke test: fees, payment access rules and the payment return route |
 
 ## Project layout
