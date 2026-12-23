@@ -10,6 +10,7 @@ export const TABS: Record<UserRole, { id: string; label: string }[]> = {
     { id: 'faculty-assignments', label: 'Assignments' },
     { id: 'faculty-schedule', label: 'Schedule' },
     { id: 'faculty-defaulters', label: 'Defaulters' },
+    { id: 'faculty-leave', label: 'My leave' },
   ],
   STUDENT: [
     { id: 'student-overview', label: 'Overview' },
@@ -23,6 +24,7 @@ export const TABS: Record<UserRole, { id: string; label: string }[]> = {
   HOD: [
     { id: 'hod-overview', label: 'Overview' },
     { id: 'hod-leaves', label: 'Leave approvals' },
+    { id: 'hod-faculty-leave', label: 'Teacher leave' },
     { id: 'hod-notices', label: 'Notices' },
     { id: 'hod-marks', label: 'Marks review' },
     { id: 'hod-corrections', label: 'Corrections' },

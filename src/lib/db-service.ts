@@ -289,7 +289,8 @@ export const dbService = {
     if (filter?.trimesterIds) q.trimesterId = { $in: filter.trimesterIds };
     if (filter?.courseId) q.courseId = filter.courseId;
     if (filter?.sectionId) q.sectionId = filter.sectionId;
-    if (filter?.facultyId) q.facultyId = filter.facultyId;
+    // A teacher's lectures: their classes', plus any they took as a substitute.
+    if (filter?.facultyId) q.$or = [{ facultyId: filter.facultyId }, { substituteId: filter.facultyId }];
     if (filter?.isLocked !== undefined) q.isLocked = filter.isLocked;
     return outAll<LectureSession>(await LectureSessionModel.find(q).sort({ sectionId: 1, sessionNumber: 1 }).lean());
   },
@@ -307,6 +308,8 @@ export const dbService = {
     courseId: string;
     sectionId: string;
     facultyId: string;
+    substituteId?: string;
+    substituteName?: string;
     lectureDate: string;
     sessionNumber: number;
     sessionTitle: string;

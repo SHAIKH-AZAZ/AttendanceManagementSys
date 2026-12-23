@@ -11,6 +11,7 @@ import { NoticeBoard } from '@/components/notices/NoticeBoard';
 import { SlotSummary, useTimetable } from '@/components/schedule/TimetableGrid';
 import { AttendanceRoster } from './AttendanceRoster';
 import { CorrectionPanel } from './CorrectionPanel';
+import { type Cover, CoveringCard, FacultyLeaveTab, coverDates } from './FacultyLeaveTab';
 import type { PortalProps } from '@/lib/navigation';
 import { ATTENDANCE_ENTRY_WINDOW_DAYS, daysBefore, todayIST } from '@/lib/rules';
 import type { AttendanceCorrection, AttendanceRecord, AttendanceStatus, LectureSession, StudentComplianceStats, TimetableEntry } from '@/types';
@@ -97,11 +98,29 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
     [meta, user?.id]
   );
 
+  // Classes this teacher covers for colleagues on leave (attendance only). Not part of
+  // mySections, which also drives marks, assignments and compliance.
+  const [covers, setCovers] = useState<Cover[]>([]);
+  const loadCovers = useCallback(async () => {
+    const res = await fetch('/api/faculty-leaves');
+    if (res.ok) setCovers((await res.json()).covers ?? []);
+  }, []);
+  useEffect(() => {
+    loadCovers();
+  }, [loadCovers]);
+  const coveredIds = useMemo(
+    () => [...new Set(covers.map((c) => c.sectionId))].filter((id) => !mySections.some((s) => s.id === id) && section(id)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- section() reads meta
+    [covers, mySections, meta]
+  );
+  /** Date bounds for a class this teacher only covers; null for their own classes. */
+  const coverBounds = (sid: string) => (coveredIds.includes(sid) ? coverDates(covers, sid) : null);
+
   // Default the class picker to the first class once meta arrives.
   useEffect(() => {
-    if (!sectionId && mySections[0]) setSectionId(mySections[0].id);
+    if (!sectionId && (mySections[0] || coveredIds[0])) setSectionId(mySections[0]?.id ?? coveredIds[0]);
     if (!defaultersClassId && mySections[0]) setDefaultersClassId(mySections[0].id);
-  }, [mySections, sectionId, defaultersClassId]);
+  }, [mySections, coveredIds, sectionId, defaultersClassId]);
 
   const timetable = useTimetable();
 
@@ -174,7 +193,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
         setOpenSessionId(null);
         setDirty(false);
       }
-      setNewDate(today());
+      setNewDate(coverBounds(sid)?.max ?? today());
       setNewTitle('');
       setNewPeriods(String(section(sid)?.defaultPeriods ?? 1));
       setActiveTab('faculty-attendance');
@@ -316,7 +335,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
     return <Card><p className="text-sm text-slate-500">Loading your classes…</p></Card>;
   }
 
-  if (mySections.length === 0) {
+  if (mySections.length === 0 && coveredIds.length === 0 && activeTab !== 'faculty-leave') {
     return (
       <Card>
         <EmptyState
@@ -349,6 +368,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
             description={readOnly ? `You taught ${mySections.length} ${mySections.length === 1 ? 'class' : 'classes'} this semester.` : `You teach ${mySections.length} ${mySections.length === 1 ? 'class' : 'classes'} this term. Pick a class to take today's attendance.`}
           />
           <NoticeBoard />
+          {!readOnly && <CoveringCard covers={covers.filter((c) => coveredIds.includes(c.sectionId))} classLabel={classLabel} onTake={goTakeAttendance} />}
           {!readOnly && <TodayCard
             timetable={timetable.data}
             sessionsFor={sessionsFor}
@@ -441,7 +461,10 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
             title="Take attendance"
             description="Start a lecture, mark the exceptions, then submit. Submitted lectures are locked."
             actions={
-              <SelectField label="Subject · class" fullWidth={false} value={sectionId} onChange={goTakeAttendance} minWidth={320} options={mySections.map((s) => ({ value: s.id, label: classLabel(s.id) }))} />
+              <SelectField label="Subject · class" fullWidth={false} value={sectionId} onChange={goTakeAttendance} minWidth={320} options={[
+                ...mySections.map((s) => ({ value: s.id, label: classLabel(s.id) })),
+                ...(readOnly ? [] : coveredIds.map((id) => ({ value: id, label: `${classLabel(id)} (covering)` }))),
+              ]} />
             }
           />
 
@@ -472,9 +495,9 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
                       label="Date"
                       value={newDate}
                       onChange={setNewDate}
-                      helperText={`Up to ${ATTENDANCE_ENTRY_WINDOW_DAYS} days back`}
-                      max={today()}
-                      min={daysBefore(today(), ATTENDANCE_ENTRY_WINDOW_DAYS)}
+                      helperText={coverBounds(sectionId) ? 'Dates you cover this class' : `Up to ${ATTENDANCE_ENTRY_WINDOW_DAYS} days back`}
+                      max={coverBounds(sectionId)?.max ?? today()}
+                      min={coverBounds(sectionId)?.min ?? daysBefore(today(), ATTENDANCE_ENTRY_WINDOW_DAYS)}
                     />
                     <SelectField
                       id="lec-periods"
@@ -500,7 +523,9 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
                   </div>
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                     <p className="text-xs text-slate-500">
-                      {sessionsFor(sectionId)[0]
+                      {coverBounds(sectionId)
+                        ? `You are covering this class for ${section(sectionId)?.facultyName ?? 'its teacher'}. You take attendance only.`
+                        : sessionsFor(sectionId)[0]
                         ? `Last lecture: ${sessionsFor(sectionId)[0].sessionNumber} on ${formatDate(sessionsFor(sectionId)[0].lectureDate)}`
                         : 'This will be the first lecture for this class.'}
                     </p>
@@ -518,6 +543,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-base font-semibold text-slate-800">{lectureName(openSession)}</h2>
+                    {openSession.substituteName && <Badge tone="info">Taken by {openSession.substituteName} (substitute)</Badge>}
                     {openSession.isLocked ? (
                       <Badge icon={Lock}>Locked</Badge>
                     ) : (
@@ -536,7 +562,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
                 )}
               </div>
 
-              {openSession.isLocked && (
+              {openSession.isLocked && openSession.facultyId === user?.id && (
                 <CorrectionPanel
                   session={openSession}
                   corrections={corrections.filter((c) => c.sessionId === openSession.id)}
@@ -653,6 +679,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
                           <TableCell className="text-slate-600 min-w-56">{classLabel(s.sectionId)}</TableCell>
                           <TableCell className="font-semibold text-slate-800">
                             {lectureName(s)}
+                            {s.substituteName && <span className="block text-xs font-normal text-slate-500">Taken by {s.substituteName} (substitute)</span>}
                           </TableCell>
                           <TableCell align="center" className="text-slate-600">{s.periods ?? 1}</TableCell>
                           <TableCell className="text-slate-600 whitespace-nowrap">
@@ -777,6 +804,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
 
       {activeTab === 'faculty-marks' && <MarksTab sections={mySections} classLabel={classLabel} notify={setNotice} />}
       {activeTab === 'faculty-assignments' && <AssignmentsTab sections={mySections} classLabel={classLabel} notify={setNotice} />}
+      {activeTab === 'faculty-leave' && <FacultyLeaveTab classLabel={classLabel} notify={setNotice} />}
       {activeTab === 'faculty-schedule' && <ScheduleTab description="Your weekly timetable, exams for the subjects you teach, holidays and college events." />}
 
       {/* Lock confirmation */}

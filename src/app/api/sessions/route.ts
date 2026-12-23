@@ -4,6 +4,11 @@ import { requireUser } from '@/lib/auth';
 import { holidayOn } from '@/lib/services/schedule';
 import { isTermClosed, TERM_CLOSED, viewedTermIds } from '@/lib/services/terms';
 import { ATTENDANCE_ENTRY_WINDOW_DAYS, daysBefore, todayIST } from '@/lib/rules';
+import { coverFor } from '@/lib/services/faculty-leave';
+import type { LectureSession, User } from '@/types';
+
+/** A draft this teacher may open: their class's, or one they started as its substitute. */
+const mayOpen = (d: LectureSession, u: User) => d.facultyId === u.id || d.substituteId === u.id;
 
 export async function GET(request: Request) {
   const auth = await requireUser('FACULTY', 'HOD', 'ADMIN_STAFF');
@@ -59,8 +64,10 @@ export async function POST(request: Request) {
     if (!section) {
       return NextResponse.json({ error: 'Class not found.' }, { status: 404 });
     }
-    if (section.facultyId !== auth.id) {
-      return NextResponse.json({ error: 'You do not teach this class.' }, { status: 403 });
+    // The class teacher, or a substitute the HOD assigned to this class for this date.
+    const substitute = section.facultyId !== auth.id;
+    if (substitute && !(await coverFor(auth.id, section, lectureDate))) {
+      return NextResponse.json({ error: 'You do not teach this class, and you are not covering it on that date.' }, { status: 403 });
     }
     if (await isTermClosed(section.trimesterId)) {
       return NextResponse.json({ error: TERM_CLOSED }, { status: 409 });
@@ -91,10 +98,10 @@ export async function POST(request: Request) {
     const existing = await dbService.getSessions({ sectionId });
     const draft = existing.find((s) => !s.isLocked);
     if (draft) {
-      return NextResponse.json(
-        { error: 'Finish or submit the open draft for this class first.', draftId: draft.id },
-        { status: 409 }
-      );
+      // A substitute can't open the class teacher's draft, so don't point them at it.
+      return mayOpen(draft, auth)
+        ? NextResponse.json({ error: 'Finish or submit the open draft for this class first.', draftId: draft.id }, { status: 409 })
+        : NextResponse.json({ error: 'This class has an open draft that is not yours. Its teacher must submit it first.' }, { status: 409 });
     }
 
     const sessionNumber = existing.reduce((max, s) => Math.max(max, s.sessionNumber), 0) + 1;
@@ -106,7 +113,9 @@ export async function POST(request: Request) {
       trimesterId: section.trimesterId,
       courseId: section.courseId,
       sectionId,
-      facultyId: auth.id,
+      // A lecture a substitute takes still belongs to the class teacher.
+      facultyId: section.facultyId,
+      ...(substitute && { substituteId: auth.id, substituteName: auth.fullName }),
       lectureDate,
       sessionNumber,
       sessionTitle: title || `Lecture ${sessionNumber}`,
@@ -119,7 +128,7 @@ export async function POST(request: Request) {
     // one-draft-per-class index rejects the loser. Answer it like the check would.
     if ((error as Error).message.startsWith('Finish or submit the open draft')) {
       const draft = sectionId ? (await dbService.getSessions({ sectionId, isLocked: false }))[0] : undefined;
-      return NextResponse.json({ error: (error as Error).message, draftId: draft?.id }, { status: 409 });
+      return NextResponse.json({ error: (error as Error).message, draftId: draft && mayOpen(draft, auth) ? draft.id : undefined }, { status: 409 });
     }
     return NextResponse.json({ error: (error as Error).message }, { status: 500 });
   }

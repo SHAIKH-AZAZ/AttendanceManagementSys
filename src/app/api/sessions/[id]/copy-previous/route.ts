@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbService } from '@/lib/db-service';
 import { requireUser } from '@/lib/auth';
+import { mayTakeLecture } from '@/lib/services/faculty-leave';
 
 export async function POST(
   request: Request,
@@ -14,7 +15,8 @@ export async function POST(
     if (!owned) {
       return NextResponse.json({ error: 'Session not found' }, { status: 404 });
     }
-    if (owned.facultyId !== auth.id) {
+    // The class teacher, or the substitute who started it, while their cover lasts.
+    if (!(await mayTakeLecture(auth.id, owned))) {
       return NextResponse.json({ error: 'You can only modify your own sessions.' }, { status: 403 });
     }
     const records = await dbService.copyPreviousSession(id);

@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { MarksReviewTab } from './MarksReviewTab';
 import { CorrectionsReviewTab } from './CorrectionsReviewTab';
+import { FacultyLeaveReviewTab } from './FacultyLeaveReviewTab';
 import { SubmissionsTab } from './SubmissionsTab';
 import { DetentionTab } from '@/components/reports/DetentionTab';
 import { exportMarks } from '@/lib/marks-export';
@@ -451,6 +452,12 @@ export const HODPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, onOp
 
       {activeTab === 'hod-marks' && <MarksReviewTab classLabel={classLabel} notify={setNotice} />}
       {activeTab === 'hod-corrections' && <CorrectionsReviewTab classLabel={classLabel} notify={setNotice} />}
+      {/* Cover is planned against the current semester's classes. */}
+      {activeTab === 'hod-faculty-leave' && (
+        <CurrentOnly what="Teacher leave">
+          <FacultyLeaveReviewTab classLabel={classLabel} notify={setNotice} />
+        </CurrentOnly>
+      )}
       {activeTab === 'hod-notices' && (
         <CurrentOnly what="Notices">
           <NoticesTab meta={meta} departmentId={user?.departmentId} notify={setNotice} />
