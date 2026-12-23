@@ -20,6 +20,7 @@ import type {
   LeaveApplication,
   LectureSession,
   Section,
+  StudentResult,
   SystemAuditLog,
   Trimester,
   User,
@@ -49,7 +50,7 @@ const DepartmentSchema = new Schema(
 );
 
 const TrimesterSchema = new Schema(
-  { _id: str, academicSession: str, name: str, status: str, startDate: str, endDate: str },
+  { _id: str, academicSession: str, name: str, status: str, startDate: str, endDate: str, resultsDeclaredAt: String, resultsDeclaredByName: String },
   opts
 );
 // Exactly one semester runs at a time; rollover swaps it in one transaction.
@@ -539,3 +540,42 @@ export const NoticeModel = model<Doc<NoticeItem>>('Notice', NoticeSchema);
 export const FeeModel = model<Doc<Fee>>('Fee', FeeSchema);
 export const FeePaymentModel = model<Doc<FeePayment>>('FeePaymentAttempt', FeePaymentSchema);
 export const FacultyLeaveModel = model<Doc<FacultyLeave>>('FacultyLeave', FacultyLeaveSchema);
+
+const ResultSubjectSchema = new Schema(
+  {
+    courseId: str,
+    code: str,
+    title: str,
+    credits: { type: Number, required: true },
+    obtained: { type: Number, required: true },
+    max: { type: Number, required: true },
+    percentage: { type: Number, default: null },
+    grade: { type: String, default: null },
+    points: { type: Number, default: null },
+    detained: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+const StudentResultSchema = new Schema(
+  {
+    _id: str,
+    trimesterId: str,
+    termName: str,
+    academicSession: str,
+    termStartDate: str,
+    studentId: str,
+    studentName: str,
+    enrollmentNumber: str,
+    departmentId: str,
+    subjects: { type: [ResultSubjectSchema], default: [] },
+    credits: { type: Number, required: true },
+    sgpa: { type: Number, default: null },
+    declaredAt: str,
+    declaredByName: str,
+  },
+  opts
+);
+// One declared result per student per semester.
+StudentResultSchema.index({ trimesterId: 1, studentId: 1 }, { unique: true });
+StudentResultSchema.index({ studentId: 1 });
+export const StudentResultModel = model<Doc<StudentResult>>('StudentResult', StudentResultSchema);

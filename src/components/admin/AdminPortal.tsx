@@ -50,6 +50,7 @@ import { CurrentOnly, useViewTerm } from '@/components/layout/ViewTerm';
 import { ScheduleAdminTab } from './ScheduleAdminTab';
 import { TimetableAdminTab } from './TimetableAdminTab';
 import { FeesAdminTab } from './FeesAdminTab';
+import { ResultsTab } from './ResultsTab';
 
 interface ImportPreview {
   totalRecords: number;
@@ -503,6 +504,8 @@ export const AdminPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, on
       )}
 
       {/* -------------------------------------------------------------- Reports */}
+      {/* Has its own semester selector: finished semesters are declared too. */}
+      {activeTab === 'admin-results' && meta && <ResultsTab terms={meta.trimesters} notify={setNotice} />}
       {activeTab === 'admin-reports' && (
         <>
           <PageHeader title="Reports" description="Examination-board eligibility report for any class. Only locked lectures are counted." />

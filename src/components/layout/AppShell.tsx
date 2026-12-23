@@ -18,6 +18,7 @@ import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import {
+  Award,
   BarChart3,
   BookOpen,
   CalendarClock,
@@ -80,6 +81,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   'student-overview': LayoutDashboard,
   'student-history': History,
   'student-marks': NotebookPen,
+  'student-results': Award,
   'student-assignments': ClipboardList,
   'student-schedule': CalendarDays,
   'student-leaves': FileText,
@@ -105,6 +107,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   'admin-notices': Megaphone,
   'admin-fees': Wallet,
   'admin-import': FileUp,
+  'admin-results': Award,
   'admin-reports': BarChart3,
   'admin-audit': History,
 };

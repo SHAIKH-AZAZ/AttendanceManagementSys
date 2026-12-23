@@ -1,6 +1,7 @@
 'use client';
 
 import TextField from '@mui/material/TextField';
+import { StudentResultsTab } from './ResultsTab';
 import { useViewTerm } from '@/components/layout/ViewTerm';
 import MuiButton from '@mui/material/Button';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -265,6 +266,7 @@ export const StudentPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab }
       )}
 
       {activeTab === 'student-marks' && <StudentMarksTab />}
+      {activeTab === 'student-results' && <StudentResultsTab />}
       {activeTab === 'student-assignments' && <StudentAssignmentsTab notify={setNotice} />}
       {activeTab === 'student-fees' && <StudentFeesTab notify={setNotice} />}
       {activeTab === 'student-schedule' && <ScheduleTab description="Your weekly timetable, exams, holidays and college events." />}
