@@ -87,7 +87,7 @@ export function TimetableGrid({
             ) : (
               <ul className="space-y-2">
                 {list.map((e) => (
-                  <li key={e.id} className="rounded-md bg-white border border-slate-200 p-2 flex items-start gap-1">
+                  <li key={e.id} className="rounded-md bg-surface border border-slate-200 p-2 flex items-start gap-1">
                     <div className="flex-1 min-w-0">
                       <SlotSummary entry={e} showTeacher={showTeacher} />
                     </div>

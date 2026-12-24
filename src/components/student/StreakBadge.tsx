@@ -18,19 +18,19 @@ export function StreakBadge({ current, best }: { current: number; best: number }
     <div
       className="inline-flex items-center gap-3 rounded-xl border px-3 py-2"
       style={{
-        borderColor: hot ? '#FCD9A8' : TOKENS.rule,
-        background: hot ? 'linear-gradient(135deg,#FFF7ED,#FFEDD5)' : TOKENS.fill,
+        borderColor: hot ? TOKENS.warn : TOKENS.rule,
+        background: hot ? TOKENS.warnTint : TOKENS.fill,
       }}
       aria-label={`${current} lecture attendance streak, best ${best}`}
     >
       <span
-        className="grid h-9 w-9 place-items-center rounded-full"
-        style={{ background: hot ? '#F97316' : TOKENS.rule, color: hot ? '#fff' : TOKENS.steel }}
+        className="grid h-9 w-9 place-items-center"
+        style={{ background: hot ? TOKENS.warn : TOKENS.rule, color: hot ? '#fff' : TOKENS.steel }}
       >
         <Flame className={`h-5 w-5 ${hot ? 'motion-safe:animate-pulse' : ''}`} fill={hot ? 'currentColor' : 'none'} />
       </span>
       <div className="leading-tight">
-        <p className="text-xl font-bold tracking-tight" style={{ color: hot ? '#9A3412' : TOKENS.ink }}>
+        <p className="text-xl font-bold tracking-tight" style={{ color: hot ? TOKENS.warnInk : TOKENS.ink }}>
           {current} <span className="text-xs font-semibold">{current === 1 ? 'lecture' : 'lectures'} in a row</span>
         </p>
         <p className="text-2xs text-slate-500">

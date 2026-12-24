@@ -231,7 +231,7 @@ export const UserManagementTab: React.FC = () => {
                       <div className="text-slate-700">{campusName(u.campusId)}</div>
                       <div className="text-xs text-slate-500">{deptName(u.departmentId)}</div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-slate-600">
+                    <TableCell className="font-mono text-xs text-slate-600 whitespace-nowrap">
                       {u.studentProfile?.enrollmentNumber || u.facultyProfile?.employeeCode || '—'}
                     </TableCell>
                     <TableCell>

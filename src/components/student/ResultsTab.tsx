@@ -5,7 +5,8 @@ import Dialog from '@mui/material/Dialog';
 import IconButton from '@mui/material/IconButton';
 import MuiButton from '@mui/material/Button';
 import type { StudentResult } from '@/types';
-import { Badge, Button, Card, EmptyState, PageHeader, StatCard, formatDate } from '@/components/ui';
+import { COLLEGE, COLLEGE_FULL_NAME } from '@/lib/college';
+import { Badge, Button, Card, CollegeSeal, EmptyState, PageHeader, StatCard, formatDate } from '@/components/ui';
 import { GRADE_SCALE } from '@/lib/rules';
 import { Award, FileText, GraduationCap, Printer, X } from 'lucide-react';
 
@@ -100,6 +101,13 @@ function Marksheet({ result: r, onClose }: { result: Result; onClose: () => void
 
         <article className="bg-white px-5 py-6 text-sm text-slate-800 sm:px-9 sm:py-8 [print-color-adjust:exact]">
           <header className="border-b border-slate-200 pb-4">
+            <div className="mb-4 flex items-center gap-3 border-b border-slate-200 pb-4">
+              <CollegeSeal size={44} />
+              <div className="min-w-0">
+                <p className="font-semibold leading-snug text-slate-900">{COLLEGE_FULL_NAME}</p>
+                <p className="text-xs text-slate-500">Affiliated to {COLLEGE.affiliation}</p>
+              </div>
+            </div>
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Statement of semester result</p>
             <h2 id="marksheet-title" className="mt-1 text-lg font-bold text-slate-900">
               {r.termName} · {r.academicSession}

@@ -3,118 +3,168 @@
 @import "tailwindcss";
 
 /*
- * Blueprint SaaS tokens. Components keep using Tailwind utilities; the
+ * Printed-journal tokens. Components keep using Tailwind utilities; the
  * palettes below are remapped so the whole app follows one system:
- *   brand-*  → accent blue (actions, active tabs, highlights)
+ *   brand-*   → oxblood accent (links, active tabs, highlights)
  *   emerald-* → green (present / success / eligible)
- *   rose-*   → --bad (absent, errors, defaulters)
- *   slate-*  → ink / ink-soft / steel / rule blue-greys
+ *   rose-*    → --bad (absent, errors, defaulters)
+ *   amber-*   → ochre (late, pending)
+ *   blue-*    → ink blue (information)
+ *   slate-*   → warm inks and parchment rules
+ * `bg-surface` is the card colour. `bg-white` is only for documents that print.
  */
 :root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --fill: #f2f6fa;
-  --ink: #2a3547;
-  --ink-soft: #5a6a85;
-  --steel: #7c8fac;
-  --rule: #dfe5ef;
+  --bg: #f3ebd9;
+  --surface: #faf3e2;
+  --fill: #efe5cc;
+  --ink: #1c1813;
+  --ink-soft: #4a4338;
+  --steel: #847a64;
+  --rule: #c9be9f;
   /*
    * Brand and status colours come from the MUI theme (src/theme.ts, TOKENS),
    * which writes them to :root as --mui-palette-*. Change colours there only;
    * the hex values here are fallbacks for the first paint.
    */
-  --accent: var(--mui-palette-primary-main, #1d4ed8);
-  --accent-tint: var(--mui-palette-info-light, #e6eeff);
-  --accent-ink: var(--mui-palette-primary-dark, #1e3a8a);
-  --good: var(--mui-palette-success-main, #008c1f);
-  --good-tint: var(--mui-palette-success-light, #e8fbda);
-  --good-ink: var(--mui-palette-success-dark, #006b18);
-  --bad: var(--mui-palette-error-main, #c2410c);
-  --bad-tint: var(--mui-palette-error-light, #fdece7);
-  --shadow: 0 1px 2px rgba(42, 53, 71, 0.06), 0 8px 24px rgba(42, 53, 71, 0.06);
-  --shadow-lift: 0 2px 4px rgba(42, 53, 71, 0.08), 0 14px 32px rgba(42, 53, 71, 0.1);
+  --accent: var(--mui-palette-primary-main, #8a2317);
+  --accent-tint: var(--mui-palette-primary-light, #e9dec3);
+  --accent-ink: var(--mui-palette-primary-dark, #6b1c12);
+  --good: var(--mui-palette-success-main, #4a7c3c);
+  --good-tint: var(--mui-palette-success-light, #e3e9cc);
+  --good-ink: var(--mui-palette-success-dark, #365c2b);
+  --bad: var(--mui-palette-error-main, #b03a2e);
+  --bad-tint: var(--mui-palette-error-light, #f7dcd0);
+  --bad-ink: var(--mui-palette-error-dark, #8f2c22);
+  --warn: var(--mui-palette-warning-main, #8f6410);
+  --warn-tint: var(--mui-palette-warning-light, #f5e4b3);
+  --warn-ink: var(--mui-palette-warning-dark, #6e4c0a);
+  --info: var(--mui-palette-info-main, #3f5f7d);
+  --info-tint: var(--mui-palette-info-light, #dce4e4);
+  --info-ink: var(--mui-palette-info-dark, #2f4860);
+  --shadow-lift: 0 8px 24px rgba(28, 24, 19, 0.12);
   color-scheme: light;
 }
 
 @theme inline {
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-newsreader), Georgia, serif; /* the body face; named sans so `font-sans` keeps working */
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-mono: var(--font-jetbrains), "SF Mono", Menlo, monospace;
 
-  --color-brand-50: #f3f7ff;
+  --color-surface: var(--surface);
+
+  --color-brand-50: #f1e7d0;
   --color-brand-100: var(--accent-tint);
-  --color-brand-200: #c7d7fe;
-  --color-brand-300: #93b4fd;
-  --color-brand-400: #5b8af7;
-  --color-brand-500: #3266ea;
+  --color-brand-200: #dccba6;
+  --color-brand-300: #c79a86;
+  --color-brand-400: #b0604f;
+  --color-brand-500: #9c3b2c;
   --color-brand-600: var(--accent);
   --color-brand-700: var(--accent-ink);
-  --color-brand-800: #1e3170;
-  --color-brand-900: #1a2a5c;
+  --color-brand-800: #52150d;
+  --color-brand-900: #3d0f09;
 
-  --color-emerald-50: #f1fdea;
+  --color-emerald-50: #eef0da;
   --color-emerald-100: var(--good-tint);
-  --color-emerald-200: #c6f0b3;
-  --color-emerald-300: #8fdc7a;
-  --color-emerald-400: #3fb94f;
-  --color-emerald-500: #12a32d;
+  --color-emerald-200: #c3cfa4;
+  --color-emerald-300: #9ab37f;
+  --color-emerald-400: #6f9660;
+  --color-emerald-500: #5a8a4b;
   --color-emerald-600: var(--good);
   --color-emerald-700: var(--good-ink);
-  --color-emerald-800: #0a5418;
-  --color-emerald-900: #0b4416;
+  --color-emerald-800: #2b4a22;
+  --color-emerald-900: #20381a;
 
   --color-rose-50: var(--bad-tint);
-  --color-rose-100: #fbdcd1;
-  --color-rose-200: #f6bba6;
-  --color-rose-300: #ee9270;
-  --color-rose-400: #e06a3d;
-  --color-rose-500: #d4541f;
+  --color-rose-100: #f2cdbf;
+  --color-rose-200: #e3ab9c;
+  --color-rose-300: #d18475;
+  --color-rose-400: #c25f51;
+  --color-rose-500: #b94a3d;
   --color-rose-600: var(--bad);
-  --color-rose-700: #9a3412;
-  --color-rose-800: #7c2d12;
-  --color-rose-900: #641f0c;
+  --color-rose-700: var(--bad-ink);
+  --color-rose-800: #6f2119;
+  --color-rose-900: #541812;
 
-  --color-slate-50: #f7f9fc;
-  --color-slate-100: var(--fill);
+  --color-amber-50: #faedc8;
+  --color-amber-100: var(--warn-tint);
+  --color-amber-200: #e3c983;
+  --color-amber-300: #cfa84f;
+  --color-amber-400: #b98a2a;
+  --color-amber-500: #a87714;
+  --color-amber-600: var(--warn);
+  --color-amber-700: var(--warn-ink);
+  --color-amber-800: #573c08;
+  --color-amber-900: #412d06;
+
+  --color-blue-50: #e8ecea;
+  --color-blue-100: var(--info-tint);
+  --color-blue-200: #b7c5cc;
+  --color-blue-300: #8ea3b2;
+  --color-blue-400: #66819a;
+  --color-blue-500: #4e6f8d;
+  --color-blue-600: var(--info);
+  --color-blue-700: var(--info-ink);
+  --color-blue-800: #243749;
+  --color-blue-900: #1a2836;
+
+  --color-slate-50: var(--bg);
+  --color-slate-100: #ddd1b3;
   --color-slate-200: var(--rule);
-  --color-slate-300: #c9d3e1;
+  --color-slate-300: #b3a785;
   --color-slate-400: var(--steel);
-  --color-slate-500: var(--ink-soft);
-  --color-slate-600: #4b5a74;
-  --color-slate-700: #3b4860;
+  --color-slate-500: #665c4a;
+  --color-slate-600: var(--ink-soft);
+  --color-slate-700: #39332a;
   --color-slate-800: var(--ink);
-  --color-slate-900: #212a39;
-  --color-slate-950: #161d28;
+  --color-slate-900: var(--ink);
+  --color-slate-950: #0f0c09;
 
+  /* Shape: square corners, hairline borders, shadow only on things that float. */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
 
-  /* Shape: cards 12px, buttons/inputs 8px */
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 8px;
-  --radius-2xl: 12px;
-  --radius-3xl: 12px;
-
-  --shadow-2xs: 0 1px 2px rgba(42, 53, 71, 0.05);
-  --shadow-xs: 0 1px 2px rgba(42, 53, 71, 0.06);
-  --shadow-sm: var(--shadow);
-  --shadow-md: var(--shadow);
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
   --shadow-lg: var(--shadow-lift);
   --shadow-2xl: var(--shadow-lift);
 
-  /* Legibility: the app was full of 9–11px text. */
-  --text-2xs: 0.75rem;
+  /* Legibility: Newsreader has a small x-height, so small sizes sit a step up. */
+  --text-2xs: 0.8125rem;
   --text-2xs--line-height: 1.4;
-  --text-xs: 0.8125rem;
+  --text-xs: 0.875rem;
   --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-fraunces), Georgia, serif;
+    letter-spacing: -0.012em;
+  }
 }
 
 body {
-  background: var(--fill);
+  background: var(--bg);
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  /* Lining figures: old-style ones look uneven in tables of marks and percentages. */
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 ::selection {
-  background: var(--accent-tint);
-  color: var(--accent-ink);
+  background: var(--accent);
+  color: var(--bg);
 }
 
 /* Line icons: lighter stroke, closer to the Tabler set */
@@ -137,25 +187,24 @@ svg.lucide {
 mark.good,
 mark.bad {
   padding: 0 0.3em;
-  border-radius: 4px;
   font-weight: 600;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
 mark.good {
-  background: var(--accent-tint);
-  color: var(--accent-ink);
+  background: var(--good-tint);
+  color: var(--good-ink);
 }
 mark.bad {
   background: var(--bad-tint);
   color: var(--bad);
 }
 
-/* Keep autofilled inputs white instead of Chrome's blue */
+/* Keep autofilled inputs paper-coloured instead of Chrome's blue */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #fff inset;
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
   -webkit-text-fill-color: var(--ink);
   caret-color: var(--ink);
   transition: background-color 9999s;
@@ -200,7 +249,8 @@ input:-webkit-autofill:focus {
     max-width: none !important;
     width: 100% !important;
     box-shadow: none !important;
-    border-radius: 0 !important;
+    border: 0 !important;
+    transition: none !important;
   }
 }
 

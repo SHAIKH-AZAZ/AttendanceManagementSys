@@ -45,7 +45,7 @@ export function MarksTable({
           {entries.map((e, i) => {
             const over = e.marks !== null && e.marks > maxMarks;
             return (
-              <TableRow key={e.studentId} hover sx={e.absent ? { bgcolor: 'rgba(253,236,231,.4)' } : undefined}>
+              <TableRow key={e.studentId} hover sx={e.absent ? { bgcolor: 'rgba(247,220,208,.5)' } : undefined}>
                 <TableCell sx={{ pl: 2.5, fontFamily: 'monospace', fontSize: 12, color: 'text.secondary' }}>{e.enrollmentNumber}</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>{e.studentName}</TableCell>
                 <TableCell>

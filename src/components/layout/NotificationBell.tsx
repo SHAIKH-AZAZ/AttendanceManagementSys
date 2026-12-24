@@ -85,7 +85,7 @@ export function NotificationBell({ onOpenTab }: { onOpenTab: (tab: string) => vo
         </Box>
         <Divider />
         {items.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 3, textAlign: 'center' }}>
+          <Typography variant="body2" color="textSecondary" sx={{ px: 2, py: 3, textAlign: 'center' }}>
             Nothing yet.
           </Typography>
         ) : (
@@ -107,10 +107,10 @@ export function NotificationBell({ onOpenTab }: { onOpenTab: (tab: string) => vo
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {n.title}
                 </Typography>
-                <Typography variant="caption" color="text.secondary" component="p">
+                <Typography variant="caption" color="textSecondary" component="p">
                   {n.body}
                 </Typography>
-                <Typography variant="caption" color="text.disabled">
+                <Typography variant="caption" color="textDisabled">
                   {timeAgo(n.createdAt)}
                 </Typography>
               </Box>

@@ -51,7 +51,7 @@ function Ring({ value, ok }: { value: number; ok: boolean }) {
   return (
     <div className="relative h-40 w-40 shrink-0">
       <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90" aria-hidden>
-        <circle cx="70" cy="70" r={R} fill="none" stroke={TOKENS.fill} strokeWidth="12" />
+        <circle cx="70" cy="70" r={R} fill="none" stroke={TOKENS.track} strokeWidth="12" />
         <circle
           cx="70"
           cy="70"
@@ -99,7 +99,7 @@ export function StudentOverview(p: Props) {
             <Ring value={p.percentage} ok={p.isCompliant} />
             <div className="min-w-0 flex-1 text-center sm:text-left">
               <div
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold ${
                   p.isCompliant ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
                 }`}
               >
@@ -132,7 +132,7 @@ export function StudentOverview(p: Props) {
                   <button
                     type="button"
                     onClick={p.onViewMissed}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-surface px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     See missed lectures <ArrowRight className="h-4 w-4" />
                   </button>

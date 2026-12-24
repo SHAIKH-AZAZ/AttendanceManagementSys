@@ -7,12 +7,12 @@ import Dialog from '@mui/material/Dialog';
 import MuiButton from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
+import { CollegeSeal } from '@/components/ui';
 import {
   Download,
   Printer,
   X,
   Award,
-  Building,
 } from 'lucide-react';
 
 interface UniversityReportModalProps {
@@ -110,7 +110,7 @@ export const UniversityReportModal: React.FC<UniversityReportModalProps> = ({
             <MuiButton variant="contained" size="small" startIcon={<Printer size={14} />} onClick={handlePrint}>
               Print / Save as PDF
             </MuiButton>
-            <IconButton aria-label="Close report" onClick={onClose} sx={{ color: '#94A3B8', '&:hover': { color: '#fff' } }}>
+            <IconButton aria-label="Close report" onClick={onClose} sx={{ color: 'divider', '&:hover': { color: '#fff' } }}>
               <X size={20} />
             </IconButton>
           </div>
@@ -120,8 +120,8 @@ export const UniversityReportModal: React.FC<UniversityReportModalProps> = ({
         <div className="p-8 sm:p-10 space-y-6 text-xs bg-white text-slate-900" id="printable-report">
           {/* Institution Header */}
           <div className="border-b-2 border-slate-900 pb-5 text-center">
-            <div className="flex items-center justify-center gap-2 mb-1">
-              <Building className="w-6 h-6 text-slate-800" />
+            <div className="flex items-center justify-center gap-3 mb-1">
+              <CollegeSeal />
               <h1 className="text-xl font-serif font-bold tracking-wide uppercase text-slate-950">
                 {report.institution.name}
               </h1>
@@ -160,7 +160,7 @@ export const UniversityReportModal: React.FC<UniversityReportModalProps> = ({
           </div>
 
           {/* Statistical Abstract */}
-          <div className="grid grid-cols-4 gap-2 text-center text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-2 text-center text-xs">
             <div className="border border-slate-200 p-2.5 rounded-lg">
               <div className="text-2xs text-slate-500 uppercase">Total enrolled</div>
               <div className="text-base font-bold text-slate-900 mt-0.5">{report.metrics.totalEnrolled}</div>

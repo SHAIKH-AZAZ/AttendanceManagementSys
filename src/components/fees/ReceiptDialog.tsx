@@ -7,7 +7,8 @@ import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
 import type { FeePayment } from '@/types';
 import { formatINR, PAYMENT_GATEWAYS } from '@/lib/rules';
-import { Building, CheckCircle2, Printer, ReceiptText, X } from 'lucide-react';
+import { CollegeSeal } from '@/components/ui';
+import { CheckCircle2, Printer, ReceiptText, X } from 'lucide-react';
 
 const METHODS: Record<string, string> = { card: 'Card', cc: 'Card', dc: 'Card', creditcard: 'Card', debitcard: 'Card', upi: 'UPI', netbanking: 'Net banking', nb: 'Net banking', wallet: 'Wallet', ppi: 'Wallet', emi: 'EMI', paypal: 'PayPal balance' };
 
@@ -105,9 +106,7 @@ export function ReceiptDialog({ paymentId, onClose }: { paymentId: string; onClo
           {/* Issuer, then what this document is */}
           <header>
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white" aria-hidden>
-                <Building size={20} />
-              </span>
+              <CollegeSeal size={44} />
               <div className="min-w-0">
                 <p className="font-semibold leading-snug text-slate-900">{payment.collegeName}</p>
                 {payment.departmentName && <p className="text-xs text-slate-500">{payment.departmentName}</p>}
@@ -124,11 +123,11 @@ export function ReceiptDialog({ paymentId, onClose }: { paymentId: string; onClo
           {/* Amount and status */}
           <section aria-label="Amount paid" className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-5 py-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+              <span className="inline-flex items-center gap-1.5 bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                 <CheckCircle2 size={14} aria-hidden />
                 Paid
               </span>
-              <span className="rounded-full border border-dashed border-amber-400 px-2.5 py-0.5 text-xs font-medium text-amber-700">Test mode</span>
+              <span className="border border-dashed border-amber-400 px-2.5 py-0.5 text-xs font-medium text-amber-700">Test mode</span>
             </div>
             <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">{formatINR(payment.amount)}</p>
             <p className="mt-1 text-xs text-slate-500">
