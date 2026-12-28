@@ -1,3 +1,4 @@
+import { COLLEGE, COLLEGE_FULL_NAME } from '@/lib/college';
 import { NextResponse } from 'next/server';
 import { dbService } from '@/lib/db-service';
 import { requireUser } from '@/lib/auth';
@@ -41,8 +42,8 @@ export async function GET(request: Request) {
 
     const reportData = {
       institution: {
-        name: campus?.name ?? 'Government Engineering College, Modasa',
-        campus: 'Affiliated to Gujarat Technological University (GTU)',
+        name: campus?.name ?? COLLEGE_FULL_NAME,
+        campus: `Affiliated to ${COLLEGE.affiliation}`,
         department: department?.name ?? '',
         academicSession: term?.academicSession ?? '',
         term: term?.name ?? '',

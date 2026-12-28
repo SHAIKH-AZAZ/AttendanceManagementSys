@@ -13,6 +13,7 @@ import type { Checkout } from '@/lib/payments/common';
 import { formatINR, PAYMENT_GATEWAYS, todayIST } from '@/lib/rules';
 import { Badge, Button, Card, EmptyState, Modal, Notice, type NoticeTone, PageHeader, StatCard, formatDate } from '@/components/ui';
 import { ReceiptDialog } from '@/components/fees/ReceiptDialog';
+import { TOKENS } from '@/theme';
 import { CheckCircle2, CreditCard, IndianRupee, ReceiptText, Wallet } from 'lucide-react';
 
 const DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
@@ -206,7 +207,7 @@ export function StudentFeesTab({ notify }: { notify: (n: { tone: NoticeTone; tex
           name: c.name,
           description: c.description,
           prefill: c.prefill,
-          theme: { color: '#1D4ED8' },
+          theme: { color: TOKENS.accent },
           handler: async (r: object) => {
             try {
               const { payment } = await postJSON<{ payment: { id: string; receiptNumber: string } }>('/api/student/payments/verify', r);

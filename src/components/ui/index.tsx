@@ -32,6 +32,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 import { TOKENS } from '@/theme';
+import { COLLEGE } from '@/lib/college';
 import type { AttendanceStatus, LeaveStatus, LeaveType } from '@/types';
 
 /* ------------------------------------------------------------------ Tones */
@@ -40,14 +41,14 @@ export type Tone = 'neutral' | 'accent' | 'good' | 'bad' | 'warn' | 'info' | 'vi
 
 /** Soft background, text and border colours per tone (chips, tiles). */
 export const TONES: Record<Tone, { bg: string; fg: string; border: string }> = {
-  neutral: { bg: TOKENS.fill, fg: '#3B4860', border: TOKENS.rule },
-  accent: { bg: TOKENS.accentTint, fg: TOKENS.accentInk, border: '#C7D7FE' },
-  good: { bg: TOKENS.goodTint, fg: TOKENS.goodInk, border: '#C6F0B3' },
-  bad: { bg: TOKENS.badTint, fg: TOKENS.badInk, border: '#F6BBA6' },
-  warn: { bg: TOKENS.warnTint, fg: '#92400E', border: '#FDE68A' },
-  info: { bg: '#EFF6FF', fg: '#1D4ED8', border: '#BFDBFE' },
-  violet: { bg: TOKENS.violetTint, fg: '#6D28D9', border: '#DDD6FE' },
-  sky: { bg: TOKENS.skyTint, fg: TOKENS.sky, border: '#BAE6FD' },
+  neutral: { bg: TOKENS.fill, fg: TOKENS.inkSoft, border: TOKENS.rule },
+  accent: { bg: TOKENS.accentTint, fg: TOKENS.accentInk, border: TOKENS.rule },
+  good: { bg: TOKENS.goodTint, fg: TOKENS.goodInk, border: TOKENS.good + '80' },
+  bad: { bg: TOKENS.badTint, fg: TOKENS.badInk, border: TOKENS.bad + '80' },
+  warn: { bg: TOKENS.warnTint, fg: TOKENS.warnInk, border: TOKENS.warn + '80' },
+  info: { bg: TOKENS.infoTint, fg: TOKENS.infoInk, border: TOKENS.info + '80' },
+  violet: { bg: TOKENS.violetTint, fg: TOKENS.violetInk, border: TOKENS.violet + '80' },
+  sky: { bg: TOKENS.skyTint, fg: TOKENS.skyInk, border: TOKENS.sky + '80' },
 };
 
 const TONE_TEXT: Record<Tone, string> = {
@@ -55,11 +56,67 @@ const TONE_TEXT: Record<Tone, string> = {
   accent: TOKENS.accentInk,
   good: TOKENS.goodInk,
   bad: TOKENS.bad,
-  warn: '#B45309',
-  info: '#1D4ED8',
-  violet: '#6D28D9',
+  warn: TOKENS.warn,
+  info: TOKENS.info,
+  violet: TOKENS.violet,
   sky: TOKENS.sky,
 };
+
+/* ----------------------------------------------------------------- College */
+
+/** College initials in a double rule. Stands in until the official emblem is added. */
+export function CollegeSeal({ size = 40 }: { size?: number }) {
+  return (
+    <Box
+      component="span"
+      aria-hidden
+      sx={{
+        width: size,
+        height: size,
+        flexShrink: 0,
+        display: 'inline-grid',
+        placeItems: 'center',
+        border: '3px double',
+        borderColor: 'primary.main',
+        color: 'primary.main',
+        fontFamily: 'h1.fontFamily',
+        fontWeight: 700,
+        fontSize: size * 0.33,
+        lineHeight: 1,
+        letterSpacing: '-0.02em',
+      }}
+    >
+      {COLLEGE.monogram}
+    </Box>
+  );
+}
+
+/** App masthead: the college first, the product under it. Phones get the short name. */
+export function CollegeMasthead({ compact }: { compact?: boolean }) {
+  const full = compact ? 'none' : { xs: 'none', md: 'inline' };
+  const short = compact ? 'inline' : { xs: 'inline', md: 'none' };
+  return (
+    <Stack direction="row" sx={{ gap: 1.25, alignItems: 'center', minWidth: 0 }}>
+      <CollegeSeal />
+      <Box sx={{ minWidth: 0 }}>
+        <Typography noWrap sx={{ fontFamily: 'h1.fontFamily', fontWeight: 600, fontSize: '1.125rem', lineHeight: 1.25, letterSpacing: '-0.015em' }}>
+          <Box component="span" sx={{ display: full }}>
+            {COLLEGE.name},{' '}
+            <Box component="em" sx={{ fontWeight: 400, color: 'primary.main' }}>
+              {COLLEGE.place}
+            </Box>
+          </Box>
+          <Box component="span" sx={{ display: short }}>
+            {COLLEGE.shortName}
+          </Box>
+        </Typography>
+        <Typography noWrap variant="caption" color="textSecondary" component="p" sx={{ lineHeight: 1.3 }}>
+          AttendEASE365
+        </Typography>
+      </Box>
+    </Stack>
+  );
+}
 
 /* ------------------------------------------------------------------ Button */
 
@@ -127,7 +184,7 @@ export function CardHeader({
           {title}
         </Typography>
         {description && (
-          <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.25 }}>
+          <Typography variant="caption" color="textSecondary" component="p" sx={{ mt: 0.25 }}>
             {description}
           </Typography>
         )}
@@ -155,7 +212,7 @@ export function PageHeader({
   back?: React.ReactNode;
 }) {
   return (
-    <Box sx={{ mb: 3 }}>
+    <Box sx={{ mb: 3, pb: 2, borderBottom: 1, borderColor: 'divider' }}>
       {back && <Box sx={{ mb: 1.5 }}>{back}</Box>}
       <Stack direction="row" sx={{ gap: 2, alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap" }}>
         <Box sx={{ minWidth: 0 }}>
@@ -163,7 +220,7 @@ export function PageHeader({
             {title}
           </Typography>
           {description && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: "42rem" }}>
+            <Typography variant="body2" color="textSecondary" sx={{ mt: 1, maxWidth: "42rem" }}>
               {description}
             </Typography>
           )}
@@ -198,20 +255,20 @@ export function StatCard({
   const body = (
     <Box sx={{ p: 2.5, height: '100%', width: '100%' }}>
       <Stack direction="row" sx={{ gap: 1, alignItems: "center", justifyContent: "space-between" }}>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ fontVariantCaps: 'small-caps', letterSpacing: '0.04em' }}>
           {label}
         </Typography>
         {Icon && (
-          <Box component="span" sx={{ color: TONE_TEXT[tone === 'neutral' ? 'accent' : tone], display: 'flex' }}>
+          <Box component="span" sx={{ color: tone === 'neutral' ? 'text.secondary' : TONE_TEXT[tone], display: 'flex' }}>
             <Icon size={16} />
           </Box>
         )}
       </Stack>
-      <Typography sx={{ mt: 0.75, fontSize: '1.5rem', fontWeight: 700, letterSpacing: '-0.02em', color: TONE_TEXT[tone] }}>
+      <Typography sx={{ mt: 0.75, fontFamily: 'h1.fontFamily', fontSize: '1.875rem', fontWeight: 500, lineHeight: 1.2, letterSpacing: '-0.02em', color: TONE_TEXT[tone] }}>
         {value}
       </Typography>
       {hint && (
-        <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>
+        <Typography variant="caption" color="textSecondary" component="p" sx={{ mt: 0.5 }}>
           {hint}
         </Typography>
       )}
@@ -261,10 +318,10 @@ export function Badge({
 export const ATTENDANCE_STATUS: Record<AttendanceStatus, { label: string; short: string; tone: Tone; color: string }> = {
   PRESENT: { label: 'Present', short: 'P', tone: 'good', color: TOKENS.good },
   ABSENT: { label: 'Absent', short: 'A', tone: 'bad', color: TOKENS.bad },
-  LATE: { label: 'Late', short: 'L', tone: 'warn', color: '#D97706' },
-  EXCUSED: { label: 'Excused', short: 'E', tone: 'info', color: '#2563EB' },
+  LATE: { label: 'Late', short: 'L', tone: 'warn', color: TOKENS.warn },
+  EXCUSED: { label: 'Excused', short: 'E', tone: 'info', color: TOKENS.info },
   MEDICAL_LEAVE: { label: 'Medical', short: 'M', tone: 'violet', color: TOKENS.violet },
-  ON_DUTY: { label: 'On duty', short: 'O', tone: 'sky', color: '#0284C7' },
+  ON_DUTY: { label: 'On duty', short: 'O', tone: 'sky', color: TOKENS.sky },
 };
 
 export const ATTENDANCE_ORDER = Object.keys(ATTENDANCE_STATUS) as AttendanceStatus[];
@@ -335,7 +392,7 @@ export function EmptyState({
         {title}
       </Typography>
       {description && (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: "28rem" }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5, maxWidth: "28rem" }}>
           {description}
         </Typography>
       )}
@@ -436,7 +493,7 @@ export function Modal({
             {title}
           </Typography>
           {description && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+            <Typography variant="body2" color="textSecondary" sx={{ mt: 0.25 }}>
               {description}
             </Typography>
           )}
@@ -446,7 +503,7 @@ export function Modal({
         </IconButton>
       </DialogTitle>
       {children && <DialogContent dividers>{children}</DialogContent>}
-      {footer && <DialogActions sx={{ px: 2.5, py: 2, bgcolor: '#F7F9FC', gap: 1 }}>{footer}</DialogActions>}
+      {footer && <DialogActions sx={{ px: 2.5, py: 2, bgcolor: 'background.default', gap: 1 }}>{footer}</DialogActions>}
     </Dialog>
   );
 }
@@ -491,7 +548,7 @@ export function SegmentedControl<T extends string>({
       value={value}
       onChange={(_, v: T | null) => v && onChange(v)}
       aria-label={label}
-      sx={{ bgcolor: TOKENS.fill, p: 0.5, borderRadius: 2, '& .MuiToggleButtonGroup-grouped': { border: 0, borderRadius: '6px !important' } }}
+      sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', '& .MuiToggleButtonGroup-grouped': { border: 0 } }}
     >
       {options.map((o) => (
         <ToggleButton
@@ -502,12 +559,12 @@ export function SegmentedControl<T extends string>({
             height: 32,
             whiteSpace: 'nowrap',
             color: 'text.secondary',
-            '&.Mui-selected, &.Mui-selected:hover': { bgcolor: '#fff', color: 'text.primary', boxShadow: '0 1px 2px rgba(42,53,71,.08)' },
+            '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'text.primary', color: 'background.default' },
           }}
         >
           {o.label}
           {o.count !== undefined && (
-            <Box component="span" sx={{ ml: 0.75, color: TOKENS.steel }}>
+            <Box component="span" sx={{ ml: 0.75, opacity: 0.7 }}>
               {o.count}
             </Box>
           )}

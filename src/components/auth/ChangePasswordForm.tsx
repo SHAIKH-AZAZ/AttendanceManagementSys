@@ -7,7 +7,7 @@ import MuiCard from '@mui/material/Card';
 import Box from '@mui/material/Box';
 import { KeyRound, LogOut } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { Button, Modal } from '@/components/ui';
+import { Button, Modal, CollegeMasthead } from '@/components/ui';
 
 /** Current + new + confirm. On success the session user is refreshed (which clears a forced change). */
 function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
@@ -97,7 +97,10 @@ export function ForcePasswordChange({ onLogout }: { onLogout: () => void }) {
   return (
     <Box component="main" sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', p: { xs: 2, sm: 4 } }}>
       <MuiCard sx={{ width: '100%', maxWidth: 440, p: { xs: 2.5, sm: 4 } }}>
-        <h1 className="text-2xl font-bold tracking-[-0.03em]">Set a new password</h1>
+        <div className="mb-6 border-b border-slate-200 pb-4">
+          <CollegeMasthead compact />
+        </div>
+        <h1 className="text-3xl font-medium tracking-[-0.02em]">Set a new password</h1>
         <p className="mt-1.5 mb-6 text-sm leading-relaxed text-slate-500">
           {user?.email} was given a temporary password. Choose your own before continuing.
         </p>

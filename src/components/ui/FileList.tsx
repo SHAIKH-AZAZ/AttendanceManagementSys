@@ -13,7 +13,7 @@ export function FileList({ files, onRemove }: { files: StoredFile[]; onRemove?: 
   return (
     <ul className="flex flex-col gap-1.5">
       {files.map((f) => (
-        <li key={f.id} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+        <li key={f.id} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-surface px-3 py-2 text-sm">
           <FileText className="w-4 h-4 text-slate-400 shrink-0" />
           <a href={fileHref(f.id)} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate font-semibold text-brand-700 hover:underline">
             {f.filename}

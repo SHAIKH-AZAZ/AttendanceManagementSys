@@ -190,7 +190,7 @@ export function AttendanceRoster({ records, locked, busy, onStatus, onRemark, on
             const avatar = (
               <span
                 aria-hidden
-                className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-xs font-bold"
+                className="w-10 h-10 shrink-0 flex items-center justify-center text-xs font-bold"
                 style={
                   isPresent
                     ? { background: TOKENS.goodTint, color: TOKENS.goodInk }
@@ -216,10 +216,10 @@ export function AttendanceRoster({ records, locked, busy, onStatus, onRemark, on
             return (
               <li
                 key={r.studentId}
-                className="flex items-stretch rounded-xl border bg-white transition-colors"
+                className="flex items-stretch rounded-xl border bg-surface transition-colors"
                 style={{
                   borderColor: isPresent ? TOKENS.rule : s.color,
-                  background: isAbsent ? TOKENS.badTint : isPresent ? '#fff' : undefined,
+                  background: isAbsent ? TOKENS.badTint : isPresent ? TOKENS.paper : undefined,
                 }}
               >
                 {locked ? (
@@ -249,9 +249,8 @@ export function AttendanceRoster({ records, locked, busy, onStatus, onRemark, on
                         justifyContent: 'flex-start',
                         gap: 1.5,
                         p: 1.5,
-                        borderRadius: '12px 0 0 12px',
                         transition: 'background-color 120ms ease-out, scale 120ms ease-out',
-                        '&:hover': { bgcolor: isAbsent ? 'rgba(194,65,12,.06)' : TOKENS.fill },
+                        '&:hover': { bgcolor: isAbsent ? 'rgba(176,58,46,.08)' : TOKENS.fill },
                         '&:active': { scale: '0.98' },
                         '&.Mui-focusVisible': { outline: `2px solid ${TOKENS.accent}`, outlineOffset: -2 },
                         '@media (prefers-reduced-motion: reduce)': { '&:active': { scale: 'none' } },
@@ -267,7 +266,7 @@ export function AttendanceRoster({ records, locked, busy, onStatus, onRemark, on
                       aria-label={`More marks for ${r.studentName}`}
                       aria-haspopup="menu"
                       onClick={(e) => setMenu({ anchor: e.currentTarget, record: r })}
-                      sx={{ borderRadius: '0 12px 12px 0', px: 1, color: 'text.secondary' }}
+                      sx={{ px: 1, color: 'text.secondary' }}
                     >
                       <MoreVertical size={18} />
                     </IconButton>

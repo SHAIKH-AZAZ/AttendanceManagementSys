@@ -55,6 +55,7 @@ import { TermPicker, ViewTermScope } from './ViewTerm';
 import type { User, UserRole } from '@/types';
 import { TABS } from '@/lib/navigation';
 import { TOKENS } from '@/theme';
+import { CollegeMasthead } from '@/components/ui';
 import { NotificationBell } from './NotificationBell';
 import { ChangePasswordDialog } from '@/components/auth/ChangePasswordForm';
 
@@ -143,7 +144,7 @@ export function AppShell({ currentUser, onLogout, activeTab, setActiveTab, child
       <List
         sx={{ px: 1, py: 1.5 }}
         subheader={
-          <ListSubheader disableSticky sx={{ lineHeight: 2.5, bgcolor: 'transparent', fontSize: '0.75rem' }}>
+          <ListSubheader disableSticky sx={{ lineHeight: 2.5, bgcolor: 'transparent', fontSize: '0.9375rem', fontVariantCaps: 'small-caps', letterSpacing: '0.06em' }}>
             {role.label}
           </ListSubheader>
         }
@@ -169,7 +170,7 @@ export function AppShell({ currentUser, onLogout, activeTab, setActiveTab, child
           );
         })}
       </List>
-      <Typography variant="caption" color="text.secondary" sx={{ mt: 'auto', px: 3, py: 2 }}>
+      <Typography variant="caption" color="textSecondary" sx={{ mt: 'auto', px: 3, py: 2 }}>
         Locked sessions · 75% threshold · Audit trail
       </Typography>
     </Box>
@@ -187,26 +188,7 @@ export function AppShell({ currentUser, onLogout, activeTab, setActiveTab, child
           >
             <MenuIcon size={20} />
           </IconButton>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
-            <Box
-              sx={{
-                width: 36,
-                height: 36,
-                borderRadius: 2,
-                bgcolor: 'primary.main',
-                color: 'primary.contrastText',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <GraduationCap size={20} />
-            </Box>
-            <Typography noWrap sx={{ fontWeight: 700, fontSize: '1.0625rem', letterSpacing: '-0.01em' }}>
-              AttendEASE365
-            </Typography>
-          </Box>
+          <CollegeMasthead />
 
           <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <TermPicker />
@@ -227,7 +209,7 @@ export function AppShell({ currentUser, onLogout, activeTab, setActiveTab, child
           slotProps={{ paper: { sx: { width: NAV_WIDTH + 32 } } }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, px: 2.5, minHeight: BAR_HEIGHT, borderBottom: 1, borderColor: 'divider' }}>
-            <Typography sx={{ fontWeight: 700 }}>AttendEASE365</Typography>
+            <CollegeMasthead compact />
           </Box>
           {sections}
         </Drawer>
@@ -284,7 +266,7 @@ function AccountMenu({ currentUser, onLogout }: { currentUser: User; onLogout: (
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
             {currentUser.fullName}
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="textSecondary">
             {role.label}
           </Typography>
         </Box>
@@ -323,10 +305,10 @@ function AccountMenu({ currentUser, onLogout }: { currentUser: User; onLogout: (
             <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
               {currentUser.fullName}
             </Typography>
-            <Typography variant="caption" color="text.secondary" noWrap component="p">
+            <Typography variant="caption" color="textSecondary" noWrap component="p">
               {currentUser.email}
             </Typography>
-            <Typography variant="caption" color="primary.dark" sx={{ fontWeight: 600 }}>
+            <Typography variant="caption" sx={{ fontWeight: 600, color: 'primary.dark' }}>
               {role.label}
             </Typography>
           </Box>

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
 import { useAuth } from '@/context/AuthContext';
 import TextField from '@mui/material/TextField';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -12,6 +11,8 @@ import Card from '@mui/material/Card';
 import Box from '@mui/material/Box';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
+import { CollegeSeal } from '@/components/ui';
+import { COLLEGE } from '@/lib/college';
 import {
   ArrowRight,
   BookOpen,
@@ -59,31 +60,41 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <Box component="main" sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', p: { xs: 2, sm: 4 } }}>
-      <Card
-        sx={{
-          width: '100%',
-          maxWidth: 1040,
-          p: { xs: 2.5, sm: 4 },
-          display: 'grid',
-          gap: { xs: 3, md: 5 },
-          gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1fr)' },
-        }}
-      >
-        {/* Sign-in */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          <div className="flex items-center gap-2.5 font-bold text-slate-800">
-            <span className="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center">
-              <GraduationCap className="w-5 h-5" />
-            </span>
-            AttendEASE365
-          </div>
-
-          <h1 className="mt-8 text-3xl font-bold tracking-[-0.03em]">Sign in</h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
-            Every lecture, on record. Faculty lock each session, students see where they stand, and HODs approve
-            leave.
+    <Box
+      component="main"
+      sx={{
+        minHeight: '100dvh',
+        maxWidth: 1180,
+        mx: 'auto',
+        px: { xs: 2.5, sm: 4 },
+        py: { xs: 3, md: 6 },
+        display: 'grid',
+        columnGap: { md: 8, lg: 11 },
+        rowGap: 3,
+        alignContent: { xs: 'start', md: 'center' },
+        gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 7fr) minmax(0, 5fr)' },
+      }}
+    >
+      {/* College letterhead */}
+      <Box component="header" sx={{ alignSelf: 'end', minWidth: 0 }}>
+        <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
+          <CollegeSeal size={52} />
+          <p className="min-w-0 text-sm leading-snug text-slate-600">
+            Affiliated to
+            <br />
+            {COLLEGE.affiliation}
           </p>
+        </div>
+        <h1 className="mt-5 text-[clamp(2.125rem,1.2rem+3.9vw,4.25rem)] font-semibold leading-[0.98] tracking-[-0.028em] md:mt-8">
+          {COLLEGE.name}, <em className="font-normal text-brand-600">{COLLEGE.place}</em>
+        </h1>
+      </Box>
+
+      {/* Sign-in: second on phones, right-hand column from md up */}
+      <Card sx={{ p: { xs: 2.5, sm: 4 }, gridColumn: { md: 2 }, gridRow: { md: '1 / span 2' }, alignSelf: 'center', minWidth: 0 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <p className="text-sm text-slate-500">AttendEASE365</p>
+          <h2 className="mt-1 text-3xl font-medium tracking-[-0.02em]">Sign in</h2>
 
           {error && (
             <Alert severity="error" sx={{ mt: 3 }}>
@@ -163,12 +174,12 @@ export const LoginPage: React.FC = () => {
           {/* Prod shows this only with NEXT_PUBLIC_DEMO_MODE=true; pair it with SEED_DEMO_DATA=true so the accounts exist. */}
           {(process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_DEMO_MODE === 'true') && (
             <div className="mt-8 pt-6 border-t border-slate-200">
-              <h2 className="text-sm font-semibold text-slate-800">Demo accounts</h2>
+              <h3 className="text-sm font-semibold text-slate-800">Demo accounts</h3>
               <p className="text-2xs text-slate-500 mt-0.5">
                 Try any role. Click one to fill the form, then sign in.
                 {process.env.NEXT_PUBLIC_DEMO_MODE === 'true' && " Read-only: changes aren't saved."}
               </p>
-              <List disablePadding className="mt-3 border border-slate-200 rounded-xl bg-white overflow-hidden">
+              <List disablePadding className="mt-3 border border-slate-200 bg-surface overflow-hidden">
                 {DEMO_ACCOUNTS.map(({ role, name, email: e, password: p, icon: Icon }, idx) => (
                   <ListItemButton
                     key={e}
@@ -193,27 +204,25 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
         </Box>
-
-        {/* Campus photo: above the form on phones, beside it from md up */}
-        <Box
-          sx={{
-            position: 'relative',
-            order: { xs: -1, md: 0 },
-            minHeight: { xs: 160, md: 480 },
-            borderRadius: 3,
-            overflow: 'hidden',
-          }}
-        >
-          <Image
-            src="/images/iit-bombay-main-building.jpg"
-            alt=""
-            fill
-            priority
-            sizes="(min-width: 1040px) 480px, (min-width: 900px) 45vw, 100vw"
-            className="object-cover"
-          />
-        </Box>
       </Card>
+
+      {/* What the portal is, and where the college is */}
+      <Box sx={{ alignSelf: 'start', minWidth: 0 }}>
+        <p className="max-w-[34rem] text-lg leading-relaxed text-slate-600">
+          The attendance and academic record of the college. Faculty lock each lecture, students see where they stand,
+          and heads of department approve leave.
+        </p>
+        <dl className="mt-6 grid gap-x-8 gap-y-4 border-y border-slate-200 py-4 sm:grid-cols-2">
+          <div>
+            <dt className="text-sm text-slate-500 [font-variant-caps:small-caps] tracking-wide">Campus</dt>
+            <dd className="text-sm text-slate-800">{COLLEGE.address}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-slate-500 [font-variant-caps:small-caps] tracking-wide">Attendance required</dt>
+            <dd className="text-sm text-slate-800">75% in every subject</dd>
+          </div>
+        </dl>
+      </Box>
     </Box>
   );
 };

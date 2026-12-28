@@ -123,7 +123,7 @@ export function LectureHistory({
                 <span
                   key={h.sessionId}
                   title={`${h.lectureDate} · ${ATTENDANCE_STATUS[h.status].label}`}
-                  className="h-3 w-3 rounded-[3px]"
+                  className="h-3 w-3"
                   style={{ background: missed(h) ? TOKENS.bad : h.status === 'PRESENT' ? TOKENS.good : ATTENDANCE_STATUS[h.status].color }}
                 />
               ))}
@@ -189,7 +189,7 @@ export function LectureHistory({
                       <li
                         key={h.sessionId}
                         className="flex items-center gap-3 px-4 py-3 sm:gap-4"
-                        style={missed(h) ? { boxShadow: `inset 3px 0 0 ${TOKENS.bad}`, background: 'rgba(253,236,231,.35)' } : undefined}
+                        style={missed(h) ? { boxShadow: `inset 3px 0 0 ${TOKENS.bad}`, background: 'rgba(247,220,208,.5)' } : undefined}
                       >
                         <time dateTime={h.lectureDate.slice(0, 10)} className="w-11 shrink-0 text-center leading-tight">
                           <span className="block text-lg font-bold text-slate-800">{d.getDate()}</span>

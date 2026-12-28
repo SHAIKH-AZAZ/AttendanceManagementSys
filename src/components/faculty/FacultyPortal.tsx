@@ -587,7 +587,7 @@ export const FacultyPortal: React.FC<PortalProps> = ({ activeTab, setActiveTab, 
 
               {/* Save and submit stay reachable however long the roster is */}
               {!openSession.isLocked && records.length > 0 && (
-                <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 bg-white/95 backdrop-blur border-t border-slate-200 rounded-b-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 bg-surface/95 backdrop-blur border-t border-slate-200 rounded-b-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                   <p className="flex-1 min-w-[12rem] text-sm text-slate-600">
                     <strong className="text-emerald-700">{counts.PRESENT}</strong> present ·{' '}
                     <strong className="text-rose-600">{counts.ABSENT}</strong> absent
